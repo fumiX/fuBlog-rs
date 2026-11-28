@@ -13,7 +13,7 @@ Requirements: Rust (edition 2024), Docker with the Compose plugin.
 docker compose up -d                       # Postgres on :5020, mailhog on :5040/:5041
 NODE_ENV=development cargo run -p fublog   # http://localhost:5000
 cargo run -p fublog-portal                 # fake OAuth login on http://localhost:5030 (dev only)
-cargo test --workspace
+cargo test --workspace                     # needs the dev Postgres (see below)
 ```
 
 In development mode a `FAKE` login provider pointing to the portal is configured automatically.
@@ -24,6 +24,27 @@ To make yourself admin, either set `OAUTH_ADMIN_*` (see below) before the first 
 All assets (compiled SCSS, datastar, Bootstrap JS, images, fonts) are embedded into the binary.
 The SCSS theme in `crates/fublog/scss` is compiled with [grass](https://github.com/connorskees/grass)
 in `build.rs` against the vendored Bootstrap 5.3.3 sources in `vendor/bootstrap`.
+
+### Tests
+
+`cargo test --workspace` runs unit tests and integration tests. The integration tests
+(`crates/fublog/src/integration_tests.rs`) send requests through the complete router against a real
+Postgres: `sqlx::test` creates a temporary database per test. `DATABASE_URL` comes from
+`.cargo/config.toml` (the dev database of `docker-compose.yml`); the user needs permission to create databases.
+
+### CI and Docker image
+
+GitHub Actions (`.github/workflows/build.yml`) checks formatting, runs clippy and all tests (with a
+Postgres service). Pushes to `main` and tags `vX.Y.Z` publish the Docker image
+`ghcr.io/fumix/fublog-rs-app` (tags `main`, `X.Y.Z`, `X.Y`, `sha-…`) and the Postgres images with locale
+`ghcr.io/fumix/fublog-rs-postgres` (as in the TypeScript version).
+
+```bash
+docker build -t fublog-app .   # multi-stage build, runtime image: debian slim + the binary, runs as non-root
+```
+
+The container listens on port 5000 and has a health check (`fublog --health-check` → `GET /health`,
+which also checks the database). `docker/compose/` contains an example setup with Postgres and an `.env` template.
 
 ## Configuration
 

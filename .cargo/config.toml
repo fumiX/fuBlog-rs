@@ -1,0 +1,4 @@
+# Database for the integration tests (`cargo test`): the development database of docker-compose.yml.
+# sqlx creates a separate, temporary database for each test. CI sets DATABASE_URL itself.
+[env]
+DATABASE_URL = "postgres://fublog:8!06@localhost:5020/fublog"

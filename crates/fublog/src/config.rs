@@ -79,6 +79,27 @@ impl Config {
         })
     }
 
+    /// Configuration for tests: development mode, no external services.
+    #[cfg(test)]
+    pub fn for_tests() -> Self {
+        Self {
+            is_production: false,
+            port: 5000,
+            base_url: "http://localhost:5000".into(),
+            database_url: String::new(),
+            app_version: None,
+            imprint: None,
+            main_website: None,
+            github_repository_slug: None,
+            kroki_url: "http://127.0.0.1:9".into(),
+            oauth_redirect_uri: "http://localhost:5000/login".into(),
+            oauth_providers: Vec::new(),
+            admin_login: None,
+            email: None,
+            ai: None,
+        }
+    }
+
     /// Cookies get the `Secure` flag when the blog is published via HTTPS.
     pub fn secure_cookies(&self) -> bool {
         self.base_url.starts_with("https://")

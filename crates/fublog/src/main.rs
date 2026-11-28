@@ -18,6 +18,9 @@ mod session;
 mod state;
 mod util;
 
+#[cfg(test)]
+mod integration_tests;
+
 use std::sync::Arc;
 
 use tower_http::{compression::CompressionLayer, trace::TraceLayer};
@@ -25,9 +28,27 @@ use tracing_subscriber::EnvFilter;
 
 use crate::{config::Config, state::AppState};
 
+/// `fublog --health-check`: checks the `/health` endpoint of the running server (for Docker's `HEALTHCHECK`).
+async fn health_check() -> anyhow::Result<()> {
+    let port = std::env::var("SERVER_PORT").ok().and_then(|p| p.parse::<u16>().ok()).unwrap_or(5000);
+    let response = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()?
+        .get(format!("http://127.0.0.1:{port}/health"))
+        .send()
+        .await?;
+    anyhow::ensure!(response.status().is_success(), "unhealthy: {}", response.status());
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().any(|a| a == "--health-check") {
+        return health_check().await;
+    }
     tracing_subscriber::fmt()
+        // no color codes in log files and `docker logs`
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stdout()))
         .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,fublog=debug".into()))
         .init();
 

@@ -1,0 +1,44 @@
+# Example: running fuBlog with Docker Compose.
+#   cp .env.example .env   # and fill in the values
+#   docker compose up -d
+# Images are published by the GitHub workflow of github.com/fumiX/fuBlog-rs.
+name: fublog
+
+services:
+  postgres:
+    image: ghcr.io/fumix/fublog-rs-postgres:latest-de_DE
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME}
+    volumes:
+      - fublog_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d ${DATABASE_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: ghcr.io/fumix/fublog-rs-app:main
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - default
+      - outside
+
+networks:
+  # Network shared with the reverse proxy (e.g. nginx or Traefik) that terminates TLS
+  # and forwards to app:5000.
+  outside:
+    external: true
+
+volumes:
+  fublog_postgres_data:

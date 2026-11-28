@@ -42,3 +42,6 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 
 [build-dependencies]
 grass = "0.13"
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }

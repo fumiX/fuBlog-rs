@@ -7,4 +7,9 @@ version = "0.3.0"
 edition = "2024"
 license = "Apache-2.0"
 authors = ["fumiX GmbH & Co KG"]
-repository = "https://github.com/fumiX/fuBlog"
+repository = "https://github.com/fumiX/fuBlog-rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

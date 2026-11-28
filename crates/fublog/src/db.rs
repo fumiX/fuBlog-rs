@@ -24,9 +24,15 @@ pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
             Err(e) => return Err(e.into()),
         }
     };
-    adopt_typeorm_database(&pool).await?;
-    MIGRATOR.run(&pool).await?;
+    migrate(&pool).await?;
     Ok(pool)
+}
+
+/// Brings the schema up to date (adopting a database of the TypeScript version first).
+pub async fn migrate(pool: &PgPool) -> anyhow::Result<()> {
+    adopt_typeorm_database(pool).await?;
+    MIGRATOR.run(pool).await?;
+    Ok(())
 }
 
 /// If the database was created by the TypeScript version (TypeORM), mark the

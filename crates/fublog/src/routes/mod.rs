@@ -41,6 +41,7 @@ pub fn router(state: AppState) -> Router {
         .route("/", get(|| async { Redirect::permanent("/posts") }))
         .route("/static/style.css", get(assets::style_css))
         .route("/static/{*path}", get(assets::static_file))
+        .route("/health", get(health))
         .route("/favicon.ico", get(|| async { Redirect::permanent("/static/img/favicon.svg") }))
         .merge(posts::router())
         .merge(editor::router())
@@ -53,6 +54,17 @@ pub fn router(state: AppState) -> Router {
         .fallback(|| async { AppError::NotFound })
         .layer(middleware::from_fn_with_state(state.clone(), same_origin_check))
         .with_state(state)
+}
+
+/// Health check for monitoring and Docker: the server runs and the database answers.
+async fn health(State(state): State<AppState>) -> Response {
+    match sqlx::query("SELECT 1").execute(&state.db).await {
+        Ok(_) => "ok".into_response(),
+        Err(e) => {
+            tracing::error!("Health check failed: {e}");
+            (axum::http::StatusCode::SERVICE_UNAVAILABLE, "database unavailable").into_response()
+        }
+    }
 }
 
 /// Rejects state-changing requests sent by other websites (CSRF protection in addition to the
