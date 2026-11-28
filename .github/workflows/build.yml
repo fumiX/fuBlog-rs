@@ -27,9 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      # Same major version as in production. The integration tests create a temporary database per test.
+      # Same major version as in production (stock postgres:18 on the Hetzner server).
+      # The integration tests create a temporary database per test.
       postgres:
-        image: postgres:15
+        image: postgres:18
         env:
           POSTGRES_USER: fublog
           POSTGRES_PASSWORD: fublog

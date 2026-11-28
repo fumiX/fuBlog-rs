@@ -46,6 +46,20 @@ docker build -t fublog-app .   # multi-stage build, runtime image: debian slim +
 The container listens on port 5000 and has a health check (`fublog --health-check` → `GET /health`,
 which also checks the database). `docker/compose/` contains an example setup with Postgres and an `.env` template.
 
+### Database
+
+Any Postgres from 15 on works; production runs the stock `postgres:18` image. Two things matter:
+
+- **Search** uses `to_tsvector`/`to_tsquery` without a configuration name, so it depends on the server's
+  `default_text_search_config`. The old de_DE cluster had `german`; on a stock image set it explicitly,
+  as the example Compose file does: `postgres -c default_text_search_config=pg_catalog.german`
+  (or `ALTER DATABASE fublog SET default_text_search_config = 'pg_catalog.german'`). The locale images
+  `ghcr.io/fumix/fublog-rs-postgres` are not needed for that.
+- **Moving an existing database** of the TypeScript version: `pg_dump -U fublog -d fublog --no-privileges`
+  and load the dump into an empty database owned by `fublog` (for example by mounting it into the
+  Postgres image's `/docker-entrypoint-initdb.d`). On its first start fuBlog adopts it: it marks its
+  baseline migration as applied and adds what it needs (`session` table, cascading foreign keys).
+
 ## Configuration
 
 Environment variables, same names as in the TypeScript version:
