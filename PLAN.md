@@ -60,7 +60,13 @@ on the **existing Postgres schema**.
 
 ### Phase 5 — Cutover
 - [ ] Dockerfile (static binary, assets embedded), deployment docs
-- [ ] Verify against a copy of the production DB (adoption path, FTS ranking, file URLs)
+- [x] Verify against a copy of the production DB (dump of 2026-11-28, Postgres 15.1, 14 TypeORM migrations):
+  adoption + migrations 0002/0003 run (0003 replaced the TypeORM-named FKs), all 9 posts and 29 files served,
+  every image/audio URL in the stored HTML resolves, search matches Postgres FTS (`german` config),
+  re-saving every post through the editor keeps markdown, tags and attachments (only trailing spaces of
+  title/description are trimmed), create/delete with cascade, admin page with the 5 GitLab users,
+  GitLab discovery (`gitlab.fumix.net`, RS256, S256 PKCE) and authorize redirect; stored `oauth_id`s are
+  the OIDC `sub`, as used by the Rust login. Not testable locally: a real GitLab login (needs the client secret)
 - [ ] Integration tests for routes (sqlx test DB)
 - [ ] CI (GitHub Actions: fmt, clippy, test)
 
@@ -73,6 +79,7 @@ on the **existing Postgres schema**.
 - `GET /api/posts/delete/:id` had no authentication at all (and was a GET)
 - Server-side rendering prefixed *every* image URL with `/api/file/`, breaking external images; now only file hashes are mapped
 - WAV detection (`RIFF`) also matched WebP images
+- Plain (no-JS) form submits send CRLF line breaks; markdown/description are normalized to LF like the TS data
 - Changed on purpose: authors can edit/delete their own posts only while they have the WRITER role (TS: always), so the editor's helper endpoints have consistent permissions
 
 ## URL compatibility

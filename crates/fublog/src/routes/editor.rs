@@ -373,13 +373,16 @@ async fn save(
         return Ok(page.into_response());
     }
 
-    let sanitized_html = state.markdown.render(&form.markdown).await;
+    // Browsers send textarea line breaks as CRLF on plain form submits; posts are stored with LF.
+    let markdown = form.markdown.replace("\r\n", "\n");
+    let description = form.description.trim().replace("\r\n", "\n");
+    let sanitized_html = state.markdown.render(&markdown).await;
     let tags = form.all_tags();
     let attachments = form.attachments();
     let input = PostInput {
         title: form.title.trim(),
-        description: form.description.trim(),
-        markdown: &form.markdown,
+        description: &description,
+        markdown: &markdown,
         sanitized_html: &sanitized_html,
         draft: form.draft.is_some(),
         tags: &tags,
