@@ -42,6 +42,11 @@ Environment variables, same names as in the TypeScript version:
 | `OAUTH_<TYPE>[_<N>]_CLIENT_ID` / `_CLIENT_SECRET` / `_ISSUER` | login providers, `TYPE` is `GOOGLE`, `GITLAB` or `FAKE` (dev only); `ISSUER` is the provider's domain, defaults to `accounts.google.com` / `gitlab.com` / `localhost:5030` |
 | `OAUTH_REDIRECT_URI` | `$CLIENT_BASE_URL/login` (register this URL at the provider) |
 | `OAUTH_ADMIN_EMAIL` / `OAUTH_ADMIN_ISSUER` / `OAUTH_ADMIN_TYPE` | set all three to make the first registering user with this login an ADMIN |
+| `EMAIL_SMTP_HOST` / `EMAIL_SMTP_FROM` | SMTP server and sender for the notification about new users (both needed, otherwise no emails) |
+| `EMAIL_SMTP_SECURITY` / `EMAIL_SMTP_PORT` | `TLS` (default, port 465) or `STARTTLS` (port 587; required in production, optional in development, e.g. mailhog on port 5041) |
+| `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` | SMTP login |
+| `OPENAI_API_KEY` | enables AI summary, tags and key visuals in the editor |
+| `OPENAI_MODEL` / `OPENAI_IMAGE_MODEL` / `OPENAI_BASE_URL` | `gpt-5-mini` / `gpt-image-1` / `https://api.openai.com/v1` (the TS version's `gpt-3.5-turbo` and DALL·E 2 are retired) |
 | `RUST_LOG` | log filter, default `info,fublog=debug` |
 
 ## Switching an existing installation over

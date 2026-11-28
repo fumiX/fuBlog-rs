@@ -313,3 +313,86 @@ footer.page-footer {
     }
   }
 }
+
+// inline Font Awesome icons
+svg.icon {
+  height: 1em;
+  width: auto;
+  vertical-align: -0.125em;
+  overflow: visible;
+}
+
+// ---- split-flap display (error page), from SplitFlap.vue
+split-flap-display {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0 0 1rem 0;
+}
+.split-flap {
+  margin: 0 2px;
+  --flap-duration: 100ms;
+  > div {
+    position: relative;
+    width: 5rem;
+    height: 8rem;
+    perspective: 30rem;
+  }
+  span {
+    background: #333;
+    color: #fff;
+    width: 5rem;
+    height: 4rem;
+    font-size: 5rem;
+    text-align: center;
+    line-height: 8rem;
+    display: block;
+    position: absolute;
+    overflow: clip;
+    backface-visibility: hidden;
+    border: 1px solid #ff9c00;
+    user-select: none;
+    span {
+      border: none;
+      top: -1px;
+      left: -1px;
+    }
+    &.top.a {
+      user-select: text;
+      transform-origin: bottom center;
+      transform: rotateX(0deg);
+      &.animated {
+        animation: var(--flap-duration) ease-in flap-top-a 1 forwards;
+      }
+    }
+    &.bottom {
+      top: 4rem;
+      span {
+        top: -4.2rem;
+        overflow: visible;
+      }
+      &.b {
+        transform-origin: top center;
+        transform: rotateX(180deg);
+        &.animated {
+          animation: var(--flap-duration) ease-in flap-bottom-b 1 forwards;
+        }
+      }
+    }
+  }
+}
+@keyframes flap-top-a {
+  from { transform: rotateX(0deg); }
+  to { transform: rotateX(-180deg); }
+}
+@keyframes flap-bottom-b {
+  from { transform: rotateX(180deg); }
+  to { transform: rotateX(0deg); }
+}
+
+// AI summaries in the editor
+.post-editor .ai-summary {
+  .keyvisual-preview {
+    cursor: default;
+  }
+}

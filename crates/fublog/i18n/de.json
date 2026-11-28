@@ -11,6 +11,9 @@
       "tags": {
         "hint": "Klicken, um Schlagworte zu übernehmen"
       }
+    },
+    "keyvisual": {
+      "use": "Als Keyvisual verwenden"
     }
   },
   "app": {
@@ -34,7 +37,8 @@
       "roles": "Rollen",
       "login": "Anmelden",
       "githubLinkText": "Die Blog-Software auf GitHub",
-      "startpage": "Startseite"
+      "startpage": "Startseite",
+      "language": "Sprache wechseln"
     }
   },
   "nav": {

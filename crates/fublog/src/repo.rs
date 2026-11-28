@@ -299,6 +299,13 @@ pub async fn get_user(pool: &PgPool, id: i64) -> sqlx::Result<Option<UserWithPro
         .await
 }
 
+/// Email addresses of all active admins.
+pub async fn admin_emails(pool: &PgPool) -> sqlx::Result<Vec<String>> {
+    sqlx::query_scalar("SELECT email FROM \"user\" WHERE roles @> '{ADMIN}' AND is_active ORDER BY id")
+        .fetch_all(pool)
+        .await
+}
+
 pub async fn set_user_roles(pool: &PgPool, id: i64, roles: &[UserRole]) -> sqlx::Result<bool> {
     let result = sqlx::query("UPDATE \"user\" SET roles = $2 WHERE id = $1").bind(id).bind(roles).execute(pool).await?;
     Ok(result.rows_affected() > 0)

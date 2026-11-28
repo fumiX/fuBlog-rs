@@ -11,6 +11,9 @@
       "tags": {
         "hint": "Click to add a tag"
       }
+    },
+    "keyvisual": {
+      "use": "Use as key visual"
     }
   },
   "app": {
@@ -34,7 +37,8 @@
       "roles": "Roles",
       "login": "Login",
       "githubLinkText": "The blog software on GitHub",
-      "startpage": "Startpage"
+      "startpage": "Startpage",
+      "language": "Change language"
     }
   },
   "nav": {

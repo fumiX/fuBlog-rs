@@ -1,0 +1,11 @@
+<div class="col-md-4 my-2" id="{{ slot_id }}">
+  <div class="small text-muted mb-1">{{ prompt }}</div>
+  {% match result %}
+  {% when Ok(sha256) %}
+  <img src="/api/file/{{ sha256 }}" alt="{{ prompt }}" class="img-fluid rounded keyvisual-preview mb-1">
+  <button type="button" class="btn btn-sm btn-outline-success"
+          data-on:click="@post('{{ keyvisual_url(sha256) }}')">{{ crate::icons::icon("file-import")|safe }} {{ t("ai.keyvisual.use") }}</button>
+  {% when Err(error) %}
+  <div class="text-danger small">{{ error }}</div>
+  {% endmatch %}
+</div>

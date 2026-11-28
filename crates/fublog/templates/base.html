@@ -56,12 +56,15 @@
               </span>
               <span>{{ user.user.full_name.as_deref().unwrap_or(user.user.username.as_str()) }}</span>
               <form method="post" action="/logout" class="d-inline">
-                <button type="submit" class="btn btn-link text-light" title="{{ layout.t("login.logout") }}">⏻</button>
+                <button type="submit" class="btn btn-link text-light" title="{{ layout.t("login.logout") }}">{{ crate::icons::icon("right-from-bracket")|safe }}</button>
               </form>
             {% else %}
-              <a class="btn btn-sm btn-outline-light" href="/login">{{ layout.t("app.base.login") }}</a>
+              <a class="btn btn-sm btn-outline-light" href="/login">{{ crate::icons::icon("user")|safe }} {{ layout.t("app.base.login") }}</a>
             {% endif %}
           </div>
+
+          <a class="nav-link text-light mx-2 lang-switch" href="/language?lang={{ layout.other_lang() }}" rel="nofollow"
+             title="{{ layout.t("app.base.language") }}">{{ crate::icons::icon("language")|safe }} {{ layout.other_lang()|upper }}</a>
 
           {% include "partials/theme_toggle.html" %}
 
@@ -87,7 +90,7 @@
         <div class="col-md-6 text-md-start text-center">
           {% if let Some(slug) = layout.config.github_repository_slug %}
           <a class="sharepic" href="https://github.com/{{ slug }}">
-            <span class="btn btn-outline-primary m-1">{{ layout.t("app.base.githubLinkText") }} ↗</span><br>
+            <span class="btn btn-outline-primary m-1">{{ crate::icons::icon("github")|safe }} {{ layout.t("app.base.githubLinkText") }} {{ crate::icons::icon("up-right-from-square")|safe }}</span><br>
             <img src="/api/utility/github-sharepic" alt="" loading="lazy">
           </a>
           {% endif %}

@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ status }} – fuBlog</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/js/split-flap.js"></script>
 </head>
 <body>
 <div class="container py-5 text-center">
-  <h1 class="display-1">{{ status }}</h1>
-  <p class="lead">{{ message }}</p>
+  <split-flap-display width="{{ self.flap_width() }}" text="{{ self.flap_text() }}">
+    <h1 class="display-1">{{ status }}</h1>
+  </split-flap-display>
+  <p class="lead mt-4">{{ message }}</p>
+  <input type="text" class="form-control mx-auto my-4" style="max-width: 250px" maxlength="{{ self.flap_width() }}"
+         value="{{ self.flap_text() }}" aria-label="Text"
+         oninput="document.querySelector('split-flap-display').setAttribute('text', this.value)">
   <a class="btn btn-outline-primary" href="/posts">fuBlog</a>
 </div>
 </body>

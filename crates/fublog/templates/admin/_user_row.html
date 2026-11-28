@@ -33,6 +33,6 @@
     {% endif %}
   </td>
   {% for flag in row.permission_flags() %}
-  <td class="fs-5">{% if flag %}<span class="text-success">✔</span>{% else %}<span class="text-secondary">✘</span>{% endif %}</td>
+  <td class="fs-5">{% if flag %}<span class="text-success">{{ crate::icons::icon("check")|safe }}</span>{% else %}<span class="text-secondary">{{ crate::icons::icon("xmark")|safe }}</span>{% endif %}</td>
   {% endfor %}
 </tr>

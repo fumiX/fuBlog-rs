@@ -471,6 +471,7 @@ async fn register(
     )
     .await?;
     tracing::info!("New user {username} (id {user_id}) registered via {}/{}", registration.kind, registration.domain);
+    crate::email::notify_admins_about_registration(&state, username.clone());
     start_user_session(&state, jar, &sess.token, user_id, &registration.redirect).await
 }
 

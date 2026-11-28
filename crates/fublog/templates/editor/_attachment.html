@@ -11,9 +11,9 @@
     <code class="small">{{ a.short_hash() }}</code>
     <div class="mt-1">
       <button type="button" class="btn btn-sm btn-outline-primary" title="{{ a.insert_label }}"
-              data-on:click="fublogEditor.insert({{ a.markdown_js() }} + '\n')">⤵ {{ a.insert_label }}</button>
+              data-on:click="fublogEditor.insert({{ a.markdown_js() }} + '\n')">{{ crate::icons::icon("file-import")|safe }} {{ a.insert_label }}</button>
       <button type="button" class="btn btn-sm btn-outline-danger" title="{{ a.remove_label }}"
-              data-on:click="fublogEditor.removeFile({{ a.sha256_js() }}); el.closest('.attachment').remove()">✕</button>
+              data-on:click="fublogEditor.removeFile({{ a.sha256_js() }}); el.closest('.attachment').remove()">{{ crate::icons::icon("eraser")|safe }}</button>
     </div>
   </div>
 </div>

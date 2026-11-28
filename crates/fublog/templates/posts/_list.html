@@ -8,11 +8,11 @@
           <div class="clearfix mb-4">
             {% if post.can_delete %}
             <form method="post" action="/posts/post/{{ post.id }}/delete" class="float-end" data-on:submit="{{ post.delete_confirm_js() }}">
-              <button type="submit" class="btn btn-sm btn-danger">{{ list.t("app.base.delete") }}</button>
+              <button type="submit" class="btn btn-sm btn-danger">{{ crate::icons::icon("trash")|safe }} {{ list.t("app.base.delete") }}</button>
             </form>
             {% endif %}
             {% if post.can_edit %}
-            <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ list.t("app.base.edit") }}</a>
+            <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ crate::icons::icon("pen-to-square")|safe }} {{ list.t("app.base.edit") }}</a>
             {% endif %}
           </div>
           {% endif %}
@@ -20,7 +20,7 @@
           <p class="card-text my-4">{{ post.description }}</p>
           {% include "posts/_meta.html" %}
           <div class="my-4">
-            <a href="/posts/post/{{ post.id }}" class="text-decoration-none">{{ list.t("app.base.read") }} →</a>
+            <a href="/posts/post/{{ post.id }}" class="text-decoration-none">{{ crate::icons::icon("book-open-reader")|safe }} {{ list.t("app.base.read") }}</a>
           </div>
         </div>
       </div>

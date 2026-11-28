@@ -47,6 +47,22 @@ impl Locale {
         }
     }
 
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            "de" => Some(Locale::De),
+            "en" => Some(Locale::En),
+            _ => None,
+        }
+    }
+
+    /// The other language (for the language switcher).
+    pub fn other(self) -> Self {
+        match self {
+            Locale::De => Locale::En,
+            Locale::En => Locale::De,
+        }
+    }
+
     /// Picks the first supported language of an `Accept-Language` header (default: German).
     pub fn from_accept_language(header: Option<&str>) -> Self {
         header
@@ -92,7 +108,18 @@ impl Locale {
 impl<S: Send + Sync> FromRequestParts<S> for Locale {
     type Rejection = std::convert::Infallible;
 
+    /// The language chosen with the language switcher (cookie), otherwise from `Accept-Language`.
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
+        let cookie = parts
+            .headers
+            .get_all(axum::http::header::COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(';'))
+            .find_map(|c| c.trim().strip_prefix("lang=").and_then(Locale::from_code));
+        if let Some(locale) = cookie {
+            return Ok(locale);
+        }
         let header = parts.headers.get(axum::http::header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok());
         Ok(Locale::from_accept_language(header))
     }

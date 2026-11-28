@@ -16,6 +16,16 @@
       area.focus();
       this.changed(area);
     },
+    insertTop(text) {
+      const area = this.area();
+      area.value = text + area.value;
+      this.changed(area);
+    },
+    setDescription(text) {
+      const description = document.getElementById("description");
+      description.value = text;
+      description.dispatchEvent(new Event("input", { bubbles: true }));
+    },
     removeFile(sha256) {
       const area = this.area();
       const pattern = new RegExp("!\\[[^\\]]*\\]\\(" + sha256 + "[^)]*\\)\\n?", "g");
@@ -65,10 +75,27 @@
               <div id="tag-suggestions"></div>
             </div>
 
+            {% if ai_enabled %}
+            <div class="mb-3 ai-panel" data-signals:mdlength="{{ self.markdown_length() }}">
+              <small class="text-muted" data-show="$mdlength < {{ crate::routes::ai_min_length() }}"
+                     data-text="'🤖 ' + {{ self.ai_hint_js() }}"></small>
+              <button type="button" class="btn btn-sm btn-outline-success" style="display: none"
+                      data-show="$mdlength >= {{ crate::routes::ai_min_length() }}"
+                      data-indicator:aisummaryloading data-attr:disabled="$aisummaryloading"
+                      data-on:click="@post('/posts/editor/ai-summary', {contentType: 'form'})">
+                <span class="spinner-border spinner-border-sm" data-show="$aisummaryloading" style="display: none"></span>
+                <span data-show="!$aisummaryloading">🤖{{ crate::icons::icon("wand-magic-sparkles")|safe }}</span>
+                {{ layout.t("ai.summarize") }}
+              </button>
+              <div id="ai-summaries" class="mt-2"></div>
+            </div>
+            {% endif %}
+
             <div class="form-floating mb-3">
               <textarea class="form-control md-area" id="markdown" name="markdown" placeholder="-" required
                         style="height: 40vh; min-height: 200px" aria-describedby="markdownHelp"
                         data-on:input__debounce.500ms="@post('/posts/editor/preview', {contentType: 'form'})"
+                        {% if ai_enabled %}data-on:input="$mdlength = el.value.length"{% endif %}
                         data-on:drop="evt.dataTransfer.files.length && (evt.preventDefault(), fublogEditor.upload(evt.dataTransfer.files, true))">{{ markdown }}</textarea>
               <label for="markdown">{{ layout.t("posts.form.message.label") }}</label>
               <div id="markdownHelp" class="form-text">{{ layout.t("posts.form.message.hint") }}</div>
@@ -95,7 +122,7 @@
                    data-on:dragover__prevent="$dropActive = true"
                    data-on:dragleave="$dropActive = false"
                    data-on:drop__prevent="$dropActive = false; fublogEditor.upload(evt.dataTransfer.files, false)">
-                <div class="plus">⇪</div>
+                <div class="plus">{{ crate::icons::icon("upload")|safe }}</div>
                 <span class="label" data-show="!$dropActive">{{ layout.t("posts.form.dropzone") }}</span>
                 <span class="label" data-show="$dropActive" style="display: none">{{ layout.t("posts.form.dropzone-active") }}</span>
               </div>

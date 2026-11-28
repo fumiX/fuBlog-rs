@@ -50,13 +50,14 @@ on the **existing Postgres schema**.
 - [x] Delete post (with confirmation), migration `0003` adds `ON DELETE CASCADE` to `post_tag`/`attachment`
 - [x] Markdown pipeline (`markdown.rs`): comrak (GFM), syntect highlighting emitting highlight.js class names (one stylesheet — the TS gradient themes — for old and new posts), Kroki diagrams (cached, embedded as SVG `<img>` so diagram SVGs can't run scripts; `KROKI_URL` configurable), image attribute syntax, `audio:` images, ammonia sanitizing (iframes allowed, inline styles limited to width/height/max-*)
 
-### Phase 4 — Extras
-- [ ] OpenAI summary + DALL·E image generation (`async-openai`)
-- [ ] SMTP notification on registration (`lettre`), hook point: `routes/auth.rs::register`
-- [ ] GitHub sharepic proxy with hourly cache/ETag
-- [x] i18n (de/en from the existing JSON files, via `Accept-Language`)
+### Phase 4 — Extras ✅
+- [x] OpenAI (`openai.rs`, plain reqwest): summary, keywords and image prompts as cards in the editor (accept description, add tags, generate key visual → stored as attachment and inserted at the top); models configurable, defaults `gpt-5-mini` / `gpt-image-1`
+- [x] SMTP notification to all active admins on registration (`lettre`, same `EMAIL_SMTP_*` variables; STARTTLS optional outside production), connection check at startup
+- [x] GitHub sharepic proxy `/api/utility/github-sharepic`, cached per hour with ETag, failed downloads retried at most once a minute
+- [x] i18n (de/en from the existing JSON files): `Accept-Language`, plus a language switcher in the navbar (cookie `lang`) — the TS version had the language fixed at build time
 - [x] Light/dark toggle (datastar signal, persisted in localStorage)
-- [ ] Split-flap display, language switcher, Font Awesome icons
+- [x] Split-flap display on error pages (custom element `static/js/split-flap.js`)
+- [x] Font Awesome Free icons (same icons as the Vue client) inlined as SVG (`icons/`, `icons.rs`)
 
 ### Phase 5 — Cutover
 - [ ] Dockerfile (static binary, assets embedded), deployment docs

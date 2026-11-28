@@ -24,6 +24,11 @@ impl Layout {
         self.locale.t(key)
     }
 
+    /// Code of the language offered by the language switcher.
+    pub fn other_lang(&self) -> &'static str {
+        self.locale.other().code()
+    }
+
     pub fn lang(&self) -> &'static str {
         self.locale.code()
     }

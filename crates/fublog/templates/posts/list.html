@@ -12,7 +12,7 @@
     <div class="col-lg-8 col-lg-border">
       {% if layout.permissions().can_create_post %}
       <div class="clearfix mb-4">
-        <a class="btn btn-sm btn-secondary float-end" href="/posts/post/new">+ {{ layout.t("app.base.create_post") }}</a>
+        <a class="btn btn-sm btn-secondary float-end" href="/posts/post/new">{{ crate::icons::icon("plus")|safe }} {{ layout.t("app.base.create_post") }}</a>
       </div>
       {% endif %}
       {% include "posts/_list.html" %}

@@ -1,0 +1,36 @@
+<div class="card ai-summary mb-2" id="ai-{{ id }}">
+  <div class="card-body p-2">
+    <button type="button" class="btn-close float-end" aria-label="{{ t("app.base.close") }}"
+            data-on:click="el.closest('.ai-summary').remove()"></button>
+    {% match result %}
+    {% when Ok(summary) %}
+    <p class="small mb-1">{{ summary.summary }}</p>
+    <button type="button" class="btn btn-sm btn-outline-success mb-2"
+            data-on:click="fublogEditor.setDescription({{ js(summary.summary) }})">{{ t("ai.summary.accept") }}</button>
+    <div class="small text-muted">{{ t("ai.summary.tags.hint") }}</div>
+    <div class="mb-2">
+      {% for keyword in summary.keywords %}
+      <button type="button" class="btn badge rounded-pill bg-success me-1"
+              data-on:click="@post('{{ add_tag_url(keyword) }}', {contentType: 'form', selector: '#post-form'})">{{ keyword }}</button>
+      {% endfor %}
+    </div>
+    <div class="row">
+      {% for prompt in summary.image_prompts %}
+      <div class="col-md-4 my-2" id="ai-{{ id }}-img-{{ loop.index0 }}">
+        <button type="button" class="btn btn-sm btn-outline-success text-start"
+                data-indicator:aiimg{{ id }}x{{ loop.index0 }}
+                data-attr:disabled="$aiimg{{ id }}x{{ loop.index0 }}"
+                data-on:click="@post('{{ image_url(loop.index0, prompt) }}')">
+          {{ crate::icons::icon("image")|safe }} {{ crate::icons::icon("wand-magic-sparkles")|safe }} {{ prompt }}
+        </button>
+        <div class="text-center my-2" data-show="$aiimg{{ id }}x{{ loop.index0 }}" style="display: none">
+          <span class="spinner-border spinner-border-sm text-success"></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% when Err(error) %}
+    <div class="text-danger small">{{ error }}</div>
+    {% endmatch %}
+  </div>
+</div>

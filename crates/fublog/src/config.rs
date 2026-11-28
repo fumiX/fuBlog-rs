@@ -6,7 +6,9 @@
 use std::env;
 
 use crate::{
+    email::EmailConfig,
     oauth::{self, AdminLogin, ProviderConfig},
+    openai::OpenAiConfig,
     util::urlencode,
 };
 
@@ -33,6 +35,10 @@ pub struct Config {
     pub oauth_redirect_uri: String,
     pub oauth_providers: Vec<ProviderConfig>,
     pub admin_login: Option<AdminLogin>,
+    /// SMTP server for notifications (`EMAIL_SMTP_*`), `None` disables emails
+    pub email: Option<EmailConfig>,
+    /// OpenAI features in the editor (`OPENAI_*`), `None` disables them
+    pub openai: Option<OpenAiConfig>,
 }
 
 impl Config {
@@ -67,6 +73,8 @@ impl Config {
             imprint: hyperlink("APP_IMPRINT_LABEL", "APP_IMPRINT_URL"),
             main_website: hyperlink("APP_MAIN_WEBSITE_LABEL", "APP_MAIN_WEBSITE_URL"),
             github_repository_slug: non_blank("APP_GITHUB_REPOSITORY_SLUG"),
+            email: EmailConfig::from_env(non_blank),
+            openai: OpenAiConfig::from_env(non_blank),
             kroki_url: non_blank("KROKI_URL").unwrap_or_else(|| "https://kroki.io".into()),
         })
     }

@@ -21,10 +21,20 @@ use crate::{
 };
 
 mod admin;
+mod ai;
 mod auth;
 mod editor;
 mod files;
+mod language;
 mod posts;
+mod utility;
+
+pub use utility::SharepicCache;
+
+/// Minimum text length for an AI summary (used in templates).
+pub fn ai_min_length() -> usize {
+    ai::MIN_SUMMARY_LENGTH
+}
 
 pub fn router(state: AppState) -> Router {
     Router::new()
@@ -34,9 +44,12 @@ pub fn router(state: AppState) -> Router {
         .route("/favicon.ico", get(|| async { Redirect::permanent("/static/img/favicon.svg") }))
         .merge(posts::router())
         .merge(editor::router())
+        .merge(ai::router())
         .merge(files::router())
         .merge(auth::router())
         .merge(admin::router())
+        .merge(utility::router())
+        .merge(language::router())
         .fallback(|| async { AppError::NotFound })
         .layer(middleware::from_fn_with_state(state.clone(), same_origin_check))
         .with_state(state)

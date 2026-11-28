@@ -19,14 +19,14 @@
       <div class="card flex-md-row mb-4 box-shadow h-md-250">
         <div class="card-body{% if post.draft %} draft{% endif %}">
           <div class="clearfix mb-4">
-            <a class="btn btn-sm btn-outline-primary" href="/posts">← {{ layout.t("app.base.back") }}</a>
+            <a class="btn btn-sm btn-outline-primary" href="/posts">{{ crate::icons::icon("arrow-left")|safe }} {{ layout.t("app.base.back") }}</a>
             {% if post.can_delete %}
             <form method="post" action="/posts/post/{{ post.id }}/delete" class="float-end" data-on:submit="{{ post.delete_confirm_js() }}">
-              <button type="submit" class="btn btn-sm btn-danger">{{ layout.t("app.base.delete") }}</button>
+              <button type="submit" class="btn btn-sm btn-danger">{{ crate::icons::icon("trash")|safe }} {{ layout.t("app.base.delete") }}</button>
             </form>
             {% endif %}
             {% if post.can_edit %}
-            <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ layout.t("app.base.edit") }}</a>
+            <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ crate::icons::icon("pen-to-square")|safe }} {{ layout.t("app.base.edit") }}</a>
             {% endif %}
           </div>
           <h1 class="mb-0 display-4">{{ post.title }}</h1>

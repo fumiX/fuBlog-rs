@@ -47,7 +47,7 @@ pub fn router() -> Router<AppState> {
 }
 
 /// Users who may use the editor at all (create posts, or edit posts of others).
-fn require_author(user: &LoggedInUser) -> AppResult<()> {
+pub(super) fn require_author(user: &LoggedInUser) -> AppResult<()> {
     if user.permissions.can_create_post || user.permissions.can_edit_post { Ok(()) } else { Err(AppError::Forbidden) }
 }
 
@@ -134,7 +134,7 @@ struct TagChipsFragment<'a> {
 }
 
 /// An attachment as shown in the editor (`templates/editor/_attachment.html`).
-struct AttachmentView {
+pub(super) struct AttachmentView {
     sha256: String,
     filename: String,
     mime_type: String,
@@ -145,7 +145,7 @@ struct AttachmentView {
 }
 
 impl AttachmentView {
-    fn new(locale: Locale, a: Attachment) -> Self {
+    pub(super) fn new(locale: Locale, a: Attachment) -> Self {
         let is_audio = a.mime_type.starts_with("audio/");
         let alt = a.filename.replace('[', "\\[").replace(']', "\\]");
         let markdown =
@@ -174,7 +174,7 @@ impl AttachmentView {
     }
 
     /// JavaScript string literal of the markdown snippet
-    fn markdown_js(&self) -> String {
+    pub(super) fn markdown_js(&self) -> String {
         serde_json::to_string(&self.markdown).unwrap_or_default()
     }
 
@@ -185,8 +185,8 @@ impl AttachmentView {
 
 #[derive(Template)]
 #[template(path = "editor/_attachment.html")]
-struct AttachmentFragment<'a> {
-    a: &'a AttachmentView,
+pub(super) struct AttachmentFragment<'a> {
+    pub(super) a: &'a AttachmentView,
 }
 
 struct Preview {
@@ -219,6 +219,8 @@ struct EditorPage {
     attachments: Vec<AttachmentView>,
     preview: Preview,
     errors: Vec<String>,
+    /// OpenAI features available
+    ai_enabled: bool,
 }
 
 impl EditorPage {
@@ -234,6 +236,21 @@ impl EditorPage {
             Some(id) => format!("/posts/post/{id}"),
             None => "/posts".to_string(),
         }
+    }
+
+    /// Length of the text (for the hint how much text is missing for an AI summary)
+    fn markdown_length(&self) -> usize {
+        self.markdown.encode_utf16().count()
+    }
+
+    /// The hint how much text is missing for an AI summary, as JavaScript expression.
+    fn ai_hint_js(&self) -> String {
+        let template = self.layout.locale.t_with("ai.summary.hint", &[("count", "#")]);
+        format!(
+            "{}.replace('#', {} - $mdlength)",
+            serde_json::to_string(&template).unwrap_or_default(),
+            super::ai::MIN_SUMMARY_LENGTH
+        )
     }
 
     fn heading(&self) -> String {
@@ -260,6 +277,7 @@ async fn editor_page(state: &AppState, layout: Layout, post_id: Option<i64>, for
         markdown: form.markdown,
         attachments,
         errors: Vec::new(),
+        ai_enabled: state.openai.is_some(),
         post_id,
         layout,
     })
@@ -489,7 +507,7 @@ async fn tag_suggestions(
 }
 
 /// Determines the type of an uploaded file from its first bytes (only images and audio are accepted).
-fn detect_mime_type(data: &[u8]) -> Option<&'static str> {
+pub(super) fn detect_mime_type(data: &[u8]) -> Option<&'static str> {
     let starts = |magic: &[u8]| data.starts_with(magic);
     let riff = |kind: &[u8]| data.len() > 12 && starts(b"RIFF") && &data[8..12] == kind;
     if starts(&[0xff, 0xd8, 0xff]) {

@@ -44,6 +44,18 @@ struct ErrorPage {
     message: String,
 }
 
+impl ErrorPage {
+    /// Text of the split-flap display, e.g. `404 NOT FOUND`.
+    fn flap_text(&self) -> String {
+        let reason = StatusCode::from_u16(self.status).ok().and_then(|s| s.canonical_reason()).unwrap_or_default();
+        format!("{} {reason}", self.status).to_uppercase()
+    }
+
+    fn flap_width(&self) -> usize {
+        self.flap_text().chars().count()
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = self.status();

@@ -2,12 +2,15 @@ mod assets;
 mod auth;
 mod config;
 mod db;
+mod email;
 mod error;
 mod i18n;
+mod icons;
 mod layout;
 mod markdown;
 mod model;
 mod oauth;
+mod openai;
 mod repo;
 mod routes;
 mod session;
@@ -39,7 +42,25 @@ async fn main() -> anyhow::Result<()> {
         .user_agent(concat!("fuBlog/", env!("CARGO_PKG_VERSION")))
         .build()?;
     let markdown = Arc::new(markdown::MarkdownRenderer::new(http.clone(), config.kroki_url.clone()));
-    let state = AppState { db, config: config.clone(), providers, http, markdown };
+    let mailer = match &config.email {
+        Some(email) => {
+            let mailer = Arc::new(email::Mailer::new(email, config.is_production)?);
+            tokio::spawn({
+                let mailer = mailer.clone();
+                async move { mailer.check_connection().await }
+            });
+            Some(mailer)
+        }
+        None => {
+            tracing::warn!(
+                "📭 ❓ No email server and/or email from address specified! The blog won't send any email notifications."
+            );
+            None
+        }
+    };
+    let openai = config.openai.clone().map(openai::OpenAi::new).transpose()?.map(Arc::new);
+    let state =
+        AppState { db, config: config.clone(), providers, http, markdown, mailer, openai, sharepic: Arc::default() };
 
     let app = routes::router(state).layer(CompressionLayer::new()).layer(TraceLayer::new_for_http());
 
