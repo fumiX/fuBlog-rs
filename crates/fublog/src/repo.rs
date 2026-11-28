@@ -306,6 +306,18 @@ pub async fn admin_emails(pool: &PgPool) -> sqlx::Result<Vec<String>> {
         .await
 }
 
+/// Activates or deactivates a user; deactivating also ends all sessions of the user.
+pub async fn set_user_active(pool: &PgPool, id: i64, active: bool) -> sqlx::Result<bool> {
+    let mut tx = pool.begin().await?;
+    let result =
+        sqlx::query("UPDATE \"user\" SET is_active = $2 WHERE id = $1").bind(id).bind(active).execute(&mut *tx).await?;
+    if !active {
+        sqlx::query("DELETE FROM session WHERE user_id = $1").bind(id).execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+    Ok(result.rows_affected() > 0)
+}
+
 pub async fn set_user_roles(pool: &PgPool, id: i64, roles: &[UserRole]) -> sqlx::Result<bool> {
     let result = sqlx::query("UPDATE \"user\" SET roles = $2 WHERE id = $1").bind(id).bind(roles).execute(pool).await?;
     Ok(result.rows_affected() > 0)

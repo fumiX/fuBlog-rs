@@ -26,13 +26,13 @@ on the **existing Postgres schema**.
 - [x] Error type → HTML error page / status codes
 - [x] `docker-compose.yml` for dev Postgres + mailhog (copied from TS repo), DB connect retry on startup
 
-### Phase 1 — Read side (mostly done)
+### Phase 1 — Read side ✅
 - [x] Posts list with paging (`/posts?page=N`), drafts visible only to editors/authors
 - [x] Full-text search via `search_posts` view (AND/OR operator) with datastar live search
 - [x] Single post view (`/posts/post/{id}`)
 - [x] `/api/file/{sha256-prefix}` content-addressed file serving (keeps old URLs working)
 - [x] Tag cloud (top 15 tags), server-rendered HTML instead of the canvas `wordcloud` library
-- [ ] OG share image `/api/posts/{id}/og-image` (tiny-skia + ab_glyph)
+- [x] OG share image `/api/posts/{id}/og-image` (tiny-skia + ab_glyph, 1280×640 like `opengraph.ts`); new: shows the post's key visual (first attached image) instead of the empty placeholder; drafts only for users who may see them
 
 ### Phase 2 — Authentication & users ✅
 - [x] OIDC login (code flow + PKCE + nonce) for GOOGLE / GITLAB / FAKE providers, same env vars as `load-oauth-providers-from-env.ts`; callback stays at `/login` so registered redirect URIs keep working
@@ -41,7 +41,7 @@ on the **existing Postgres schema**.
 - [x] Admin users view, roles edited via datastar checkboxes (works without JS too); admins cannot remove their own ADMIN role
 - [x] Same-origin check for all non-GET requests (CSRF), only local redirect targets after login
 - [x] Dev fake OAuth portal ported as workspace crate `fublog-portal` (plain HTTP, spec-compliant discovery, HS256 ID tokens)
-- [ ] Deactivating users from the admin view (`is_active` is already respected at login)
+- [x] Deactivating users from the admin view (switch per user; ends their sessions immediately, login is refused; admins cannot deactivate themselves)
 
 ### Phase 3 — Editing ✅
 - [x] New/edit post form (`/posts/post/new`, `/posts/post/{id}/edit`), works without JS too; tags as chips with autocomplete (prefix match, then `pg_trgm` similarity)
@@ -81,6 +81,7 @@ on the **existing Postgres schema**.
 - Single post endpoint ignored draft visibility
 - Usernames: digits were rejected although the message allows them, only the first space became a dot
 - `GET /api/posts/delete/:id` had no authentication at all (and was a GET)
+- `/api/posts/:id/og-image` ignored draft visibility (leaked titles of drafts)
 - Server-side rendering prefixed *every* image URL with `/api/file/`, breaking external images; now only file hashes are mapped
 - WAV detection (`RIFF`) also matched WebP images
 - Plain (no-JS) form submits send CRLF line breaks; markdown/description are normalized to LF like the TS data

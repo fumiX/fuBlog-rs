@@ -1,4 +1,4 @@
-<tr id="user-{{ row.user.user.id }}">
+<tr id="user-{{ row.user.user.id }}"{% if !row.user.user.is_active %} class="user-inactive"{% endif %}>
   <th scope="row" class="fw-normal">
     <div class="d-flex flex-row align-items-center">
       <span class="avatar">
@@ -8,6 +8,13 @@
         <strong>@{{ row.user.user.username }}</strong>
         {% if let Some(name) = row.user.user.full_name %}<span>{{ name }}</span>{% endif %}
         <code>{{ row.user.user.email }}</code>
+        <form method="post" action="/administration/users/{{ row.user.user.id }}/active" class="form-check form-switch mt-1"
+              data-on:change="@post('/administration/users/{{ row.user.user.id }}/active', {contentType: 'form'})">
+          <input class="form-check-input" type="checkbox" name="active" role="switch"
+                 id="active-{{ row.user.user.id }}"{% if row.user.user.is_active %} checked{% endif %}>
+          <label class="form-check-label" for="active-{{ row.user.user.id }}">{{ row.locale.t("admin.active") }}</label>
+          <noscript><button class="btn btn-sm btn-outline-primary ms-1" type="submit">{{ row.locale.t("admin.save") }}</button></noscript>
+        </form>
       </div>
     </div>
   </th>

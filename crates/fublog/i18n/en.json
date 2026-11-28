@@ -116,7 +116,9 @@
       "EDITOR": "Can edit and delete any post."
     },
     "save": "Save",
-    "error-own-admin-role": "You cannot remove the ADMIN role from yourself."
+    "error-own-admin-role": "You cannot remove the ADMIN role from yourself.",
+    "active": "Active (may log in)",
+    "error-own-deactivation": "You cannot deactivate yourself."
   },
   "login": {
     "title": "Create Account",

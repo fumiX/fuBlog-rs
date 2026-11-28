@@ -28,6 +28,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/administration", get(users_page))
         .route("/administration/users/{id}/roles", post(update_roles))
+        .route("/administration/users/{id}/active", post(update_active))
 }
 
 fn require_admin(user: &LoggedInUser) -> AppResult<()> {
@@ -120,10 +121,50 @@ async fn update_roles(
         None
     };
 
-    if !is_datastar(&headers) {
+    row_response(&state, locale, &headers, id, error).await
+}
+
+/// Response after a change of a user: the re-rendered table row for datastar, otherwise back to the list.
+async fn row_response(
+    state: &AppState,
+    locale: Locale,
+    headers: &HeaderMap,
+    id: i64,
+    error: Option<String>,
+) -> AppResult<Response> {
+    if !is_datastar(headers) {
         return Ok(Redirect::to("/administration").into_response());
     }
     let user = repo::get_user(&state.db, id).await?.ok_or(AppError::NotFound)?;
     let row = UserRow { error, ..UserRow::new(locale, user) };
     Ok(sse([PatchElements::new(render(&UserRowFragment { row: &row })?).into()]))
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct ActiveForm {
+    /// Checkbox, present (`on`) when checked
+    active: Option<String>,
+}
+
+/// Activates or deactivates a user. Deactivated users are logged out immediately and cannot log in.
+async fn update_active(
+    State(state): State<AppState>,
+    locale: Locale,
+    headers: HeaderMap,
+    RequireUser(admin): RequireUser,
+    Path(id): Path<i64>,
+    Form(form): Form<ActiveForm>,
+) -> AppResult<Response> {
+    require_admin(&admin)?;
+    let active = form.active.is_some();
+    let error = if id == admin.user.id && !active {
+        Some(locale.t("admin.error-own-deactivation"))
+    } else {
+        if !repo::set_user_active(&state.db, id, active).await? {
+            return Err(AppError::NotFound);
+        }
+        tracing::info!("{} {} user {id}", admin.user.username, if active { "activated" } else { "deactivated" });
+        None
+    };
+    row_response(&state, locale, &headers, id, error).await
 }

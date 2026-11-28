@@ -198,6 +198,20 @@ fn to_sanitized_html(markdown: &str, placeholder: &str) -> (String, Vec<Diagram>
     (SANITIZER.clean(&html).to_string(), diagrams)
 }
 
+/// The file hash of the first attached image in the text (e.g. the key visual), if any.
+pub fn first_image_hash(markdown: &str) -> Option<String> {
+    let arena = Arena::new();
+    let root = comrak::parse_document(&arena, markdown, &options());
+    root.descendants().find_map(|node| {
+        let NodeValue::Image(link) = &node.data().value else { return None };
+        let is_audio = node.first_child().is_some_and(|c| match &c.data().value {
+            NodeValue::Text(t) => t.starts_with("audio:"),
+            _ => false,
+        });
+        (is_file_hash(&link.url) && !is_audio).then(|| link.url.clone())
+    })
+}
+
 /// A file hash (prefix) as used for attachments: base64url, 10 to 43 characters.
 pub fn is_file_hash(s: &str) -> bool {
     (10..=43).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
@@ -517,6 +531,14 @@ mod tests {
         // unknown diagram types are just code
         let (_, diagrams) = to_sanitized_html("```diagram-foo\nx\n```\n", "PH");
         assert!(diagrams.is_empty());
+    }
+
+    #[test]
+    fn first_image() {
+        let md =
+            "Text ![x](https://e.com/a.png)\n\n![audio:Song](aaaaaaaaaaaa)\n\n![Bild](bbbbbbbbbbbb) ![c](cccccccccccc)";
+        assert_eq!(first_image_hash(md).as_deref(), Some("bbbbbbbbbbbb"));
+        assert_eq!(first_image_hash("no images"), None);
     }
 
     #[test]

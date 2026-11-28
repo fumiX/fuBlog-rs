@@ -5,7 +5,8 @@ use askama_web::WebTemplate;
 use axum::{
     Router,
     extract::{Path, Query, State},
-    response::Response,
+    http::header,
+    response::{IntoResponse, Response},
     routing::get,
 };
 use datastar::{axum::ReadSignals, prelude::*};
@@ -31,6 +32,7 @@ pub fn router() -> Router<AppState> {
         .route("/posts", get(posts_page))
         .route("/posts/list", get(posts_list_fragment))
         .route("/posts/post/{id}", get(post_page))
+        .route("/api/posts/{id}/og-image", get(og_image))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -248,6 +250,29 @@ async fn post_page(State(state): State<AppState>, layout: Layout, Path(id): Path
         post: PostCard::new(post.summary, layout.user.as_ref(), layout.locale),
         layout,
     })
+}
+
+/// Share image of a post (`og:image`), same URL as in the TypeScript version.
+async fn og_image(State(state): State<AppState>, user: CurrentUser, Path(id): Path<String>) -> AppResult<Response> {
+    let id: i64 = id.parse().ok().filter(|id| *id > 0).ok_or(AppError::NotFound)?;
+    let post = repo::get_post(&state.db, user.get(), id).await?.ok_or(AppError::NotFound)?;
+    let keyvisual = match crate::markdown::first_image_hash(&post.markdown) {
+        Some(hash) => match repo::find_files_by_prefix(&state.db, &hash).await?.as_slice() {
+            [file] if file.mime_type.starts_with("image/") => {
+                repo::file_data(&state.db, &file.sha256).await?.map(|f| f.1)
+            }
+            _ => None,
+        },
+        None => None,
+    };
+    let title = post.summary.title;
+    let date = Locale::De.format_date(&post.summary.created_at);
+    let png = tokio::task::spawn_blocking(move || crate::og_image::render(&title, &date, keyvisual.as_deref()))
+        .await
+        .map_err(|e| AppError::Other(e.into()))??;
+    // drafts are only visible to some users, so they must not end up in shared caches
+    let cache = if post.summary.draft { "private, max-age=600" } else { "public, max-age=3600" };
+    Ok(([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, cache)], png).into_response())
 }
 
 #[cfg(test)]

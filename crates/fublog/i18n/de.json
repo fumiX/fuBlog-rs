@@ -116,7 +116,9 @@
       "EDITOR": "Darf alle Posts bearbeiten und löschen."
     },
     "save": "Speichern",
-    "error-own-admin-role": "Du kannst dir die ADMIN-Rolle nicht selbst entziehen."
+    "error-own-admin-role": "Du kannst dir die ADMIN-Rolle nicht selbst entziehen.",
+    "active": "Aktiv (darf sich anmelden)",
+    "error-own-deactivation": "Du kannst dich nicht selbst deaktivieren."
   },
   "login": {
     "title": "Konto erstellen",

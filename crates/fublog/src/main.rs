@@ -11,6 +11,7 @@ mod layout;
 mod markdown;
 mod model;
 mod oauth;
+mod og_image;
 mod repo;
 mod routes;
 mod session;

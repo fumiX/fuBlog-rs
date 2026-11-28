@@ -396,3 +396,8 @@ split-flap-display {
     cursor: default;
   }
 }
+
+// deactivated users in the user administration
+tr.user-inactive > * {
+  opacity: 0.55;
+}
