@@ -6,7 +6,7 @@ name: fublog
 
 services:
   postgres:
-    image: ghcr.io/fumix/fublog-rs-postgres:latest-de_DE
+    image: ghcr.io/fumix/fublog-rs-postgres:main-de_DE
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DATABASE_USER}
