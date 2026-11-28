@@ -1,0 +1,115 @@
+{
+  "ai": {
+    "summarize": "Zusammenfassung und Schlagworte generieren",
+    "summary": {
+      "dialog": {
+        "open": "Zeige generierte Zusammenfassung",
+        "title": "Zusammenfassung und Schlagworte"
+      },
+      "accept": "Kurzbeschreibung übernehmen",
+      "hint": "Noch { count } Zeichen, dann kann eine Zusammenfassung mit KI generiert werden",
+      "tags": {
+        "hint": "Klicken, um Schlagworte zu übernehmen"
+      }
+    }
+  },
+  "app": {
+    "base": {
+      "yes": "Ja",
+      "no": "Nein",
+      "loading": "Lade ...",
+      "back": "Zurück",
+      "close": "Schließen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "edit": "Bearbeiten",
+      "insert_image": "Bild einfügen",
+      "insert_audio": "Audio einfügen",
+      "delete": "Löschen",
+      "delete_image": "Bild löschen",
+      "delete_audio": "Audio löschen",
+      "remove": "Dateireferenz aus Text entfernen",
+      "read": "Lesen",
+      "create_post": "Post erstellen",
+      "roles": "Rollen",
+      "login": "Anmelden",
+      "githubLinkText": "Die Blog-Software auf GitHub",
+      "startpage": "Startseite"
+    }
+  },
+  "nav": {
+    "administration": "Benutzerverwaltung",
+    "posts": "Alle Posts"
+  },
+  "search": {
+    "title": "Suche",
+    "placeholder": "Suche nach ...",
+    "noResults": "Keine Ergebnisse zu \"{query}\" gefunden"
+  },
+  "posts": {
+    "blogTitle": "fumiX Blog",
+    "blogShortDescription": "Willkommen in unserem technischen IT-Blog mit regelmäßigen Artikeln und Anleitungen zu den neuesten Entwicklungen in der Branche.",
+    "form": {
+      "title": "Titel",
+      "description": "Kurzbeschreibung",
+      "draft": "Entwurf",
+      "message": {
+        "label": "Blogpost",
+        "hint": "Markdown wird unterstützt"
+      },
+      "preview": {
+        "title": "Vorschau"
+      },
+      "tags": {
+        "tags": "Schlagworte",
+        "enter": "Geben Sie Schlagworte ein..."
+      },
+      "fileupload": "keine angehängten Dateien | eine angehängte Datei | {count} angehängte Dateien",
+      "fileupload_hint": "(Datei per Drag & Drop in den Text ziehen)"
+    },
+    "confirm": {
+      "title": "Löschen bestätigen",
+      "message": "Willst du \"{post}\" wirklich löschen?"
+    },
+    "post": {
+      "not-available": {
+        "title": "Post nicht vorhanden",
+        "message": "Der Post ist nicht verfügbar oder wurde gelöscht. Sie können mit dem Button zur Startseite zurück, oder nutzen sie die Suchfunktion um einen bestimmten Post zu finden."
+      }
+    }
+  },
+  "admin": {
+    "title": "Benutzerverwaltung",
+    "table": {
+      "columns": {
+        "user": "Benutzer",
+        "oauth": "Authentifiziert via",
+        "roles": "Rollen",
+        "posts": "Posts",
+        "permissions": {
+          "edit_rights": "Rollen bearbeiten",
+          "create_post": "Erstellen",
+          "edit_post": "Bearbeiten",
+          "delete_post": "Löschen"
+        }
+      }
+    }
+  },
+  "login": {
+    "title": "Konto erstellen",
+    "description": "Willkommen, gleich kann's losgehen.\nDie Daten unten haben wir vom Anmeldedienstleister abgerufen und würden diese gerne bei uns speichern.\nPasse sie ggf. an und suche dir einen Benutzernamen aus.",
+    "message": {
+      "success": "Hallo {fullname} ! Du bist jetzt angemeldet."
+    },
+    "form": {
+      "label" : {
+        "id": "ID",
+        "email": "E-mail",
+        "username": "Benutzername",
+        "fullname": "Dein Name"
+      },
+      "username-requirements": "Der Benutzername muss zwischen {min} und {max} Zeichen lang sein (ist {length} Zeichen lang) und darf nur aus den Buchstaben a-z/A-Z, den Zahlen 0-9 und den Zeichen ._- bestehen."
+    },
+    "user_not_found": "Benutzer nicht gefunden."
+  }
+}

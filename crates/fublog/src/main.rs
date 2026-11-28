@@ -1,0 +1,56 @@
+mod assets;
+mod auth;
+mod config;
+mod db;
+mod error;
+mod i18n;
+mod layout;
+mod model;
+mod repo;
+mod routes;
+mod state;
+mod util;
+
+use std::sync::Arc;
+
+use tower_http::{compression::CompressionLayer, trace::TraceLayer};
+use tracing_subscriber::EnvFilter;
+
+use crate::{config::Config, state::AppState};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,fublog=debug".into()))
+        .init();
+
+    let config = Arc::new(Config::from_env());
+    tracing::info!(mode = config.run_mode(), version = ?config.app_version, "Starting fuBlog");
+
+    let db = db::connect(&config.database_url).await?;
+    let state = AppState { db, config: config.clone() };
+
+    let app = routes::router(state).layer(CompressionLayer::new()).layer(TraceLayer::new_for_http());
+
+    let listener = tokio::net::TcpListener::bind(("0.0.0.0", config.port)).await?;
+    tracing::info!("▶️ fuBlog listening on port {}, published at {}", config.port, config.base_url);
+    axum::serve(listener, app).with_graceful_shutdown(shutdown_signal()).await?;
+    Ok(())
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async { tokio::signal::ctrl_c().await.ok() };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut s) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            s.recv().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    tracing::info!("Shutting down");
+}

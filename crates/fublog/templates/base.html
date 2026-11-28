@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="{{ layout.lang() }}" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ layout.t("posts.blogTitle") }}{% endblock %}</title>
+  {% block meta %}{% endblock %}
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css?v={{ layout.css_version() }}">
+  <script>
+    // Apply the saved/preferred color theme before first paint
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("theme"); } catch (e) {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-bs-theme", theme);
+    })();
+  </script>
+  <script type="module" src="/static/js/datastar.js"></script>
+  <script defer src="/static/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+{% if !layout.config.is_production %}
+<div style="display: block; position: fixed; bottom: 0; right: 0; background: rgba(0, 100, 0, 0.4); z-index: 2000">
+  {{ layout.config.run_mode() }}
+</div>
+{% endif %}
+<div id="app">
+  <div class="content">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+      <div class="container">
+        <a class="navbar-brand" href="/">
+          <img src="/static/img/logo.png" alt="{{ layout.t("posts.blogTitle") }}" height="50">
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+                aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a href="/posts" class="nav-link">{{ layout.t("nav.posts") }}</a></li>
+            {% if layout.permissions().can_edit_user_roles %}
+            <li class="nav-item"><a href="/administration" class="nav-link">{{ layout.t("nav.administration") }}</a></li>
+            {% endif %}
+            {% if let Some(site) = layout.config.main_website %}
+            <li class="nav-item"><a href="{{ site.url }}" class="nav-link">{{ site.label }}</a></li>
+            {% endif %}
+          </ul>
+          <div class="username">
+            {% if let Some(user) = layout.user %}
+              {{ user.user.full_name.as_deref().unwrap_or(user.user.username.as_str()) }}
+            {% else %}
+              <a class="btn btn-sm btn-outline-light" href="/login">{{ layout.t("app.base.login") }}</a>
+            {% endif %}
+          </div>
+
+          {% include "partials/theme_toggle.html" %}
+
+          <form class="d-flex" action="/posts" method="get" role="search"
+                data-signals="{search: {{ layout.search_json() }}, operator: 'and'}">
+            <input class="form-control mx-2 search" type="search" name="search"
+                   value="{{ layout.search }}"
+                   placeholder="{{ layout.t("search.placeholder") }}" aria-label="{{ layout.t("search.title") }}"
+                   data-bind:search
+                   data-on:input__debounce.400ms="document.getElementById('post-list') && @get('/posts/list')">
+            <button class="btn btn-sm btn-outline-primary" type="submit">{{ layout.t("search.title") }}</button>
+          </form>
+        </div>
+      </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer class="page-footer">
+    <div class="container">
+      <div class="row py-4">
+        <div class="col-md-6 text-md-start text-center">
+          {% if let Some(slug) = layout.config.github_repository_slug %}
+          <a class="sharepic" href="https://github.com/{{ slug }}">
+            <span class="btn btn-outline-primary m-1">{{ layout.t("app.base.githubLinkText") }} ↗</span><br>
+            <img src="/api/utility/github-sharepic" alt="" loading="lazy">
+          </a>
+          {% endif %}
+        </div>
+        <div class="col-md-6 text-md-end text-center">
+          {% if let Some(imprint) = layout.config.imprint %}
+          <a href="{{ imprint.url }}">{{ imprint.label }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

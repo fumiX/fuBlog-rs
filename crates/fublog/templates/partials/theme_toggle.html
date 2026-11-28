@@ -1,0 +1,12 @@
+<div class="toggler" style="margin-right: 2.5rem"
+     data-signals="{theme: document.documentElement.getAttribute('data-bs-theme')}"
+     data-effect="document.documentElement.setAttribute('data-bs-theme', $theme); try { localStorage.setItem('theme', $theme) } catch (e) {}">
+  <input id="theme-checkbox" type="checkbox" class="modeswitch-checkbox"
+         data-attr:checked="$theme === 'dark'"
+         data-on:change="$theme = $theme === 'dark' ? 'light' : 'dark'">
+  <label for="theme-checkbox" class="modeswitch-label">
+    <span class="emoji">🌙</span>
+    <span class="emoji">☀️</span>
+    <div class="modeswitch-toggle" data-class:modeswitch-toggle-checked="$theme === 'dark'"></div>
+  </label>
+</div>

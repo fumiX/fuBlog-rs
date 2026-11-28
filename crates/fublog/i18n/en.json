@@ -1,0 +1,112 @@
+{
+  "ai": {
+    "summarize": "Summarize",
+    "summary": {
+      "dialog": {
+        "open": "Show generated summary",
+        "title": "Description and Tags"
+      },
+      "accept": "Accept summary",
+      "hint": "{ count } characters left to create an AI supported summary",
+      "tags": {
+        "hint": "Click to add a tag"
+      }
+    }
+  },
+  "app": {
+    "base": {
+      "yes": "Yes",
+      "no": "No",
+      "loading": "Loading ...",
+      "back": "Back",
+      "close": "Close",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "insert_image": "Insert image",
+      "insert_audio": "Insert audio",
+      "delete_image": "Delete image",
+      "delete_audio": "Delete audio",
+      "remove": "Remove file reference from text",
+      "read": "Read",
+      "create_post": "Create Post",
+      "roles": "Roles",
+      "login": "Login",
+      "githubLinkText": "The blog software on GitHub",
+      "startpage": "Startpage"
+    }
+  },
+  "nav": {
+    "administration": "User Management",
+    "posts": "All Posts"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search for ...",
+    "noResults": "No results for \"{query}\"."
+  },
+  "posts": {
+    "blogTitle": "fumiX Blog",
+    "blogShortDescription": "Welcome to our technical IT blog with regular articles and tutorials on the latest developments in the industry.",
+    "form": {
+      "title": "Title",
+      "description": "Short description",
+      "draft": "Draft",
+      "message": {
+        "label": "Blogpost",
+        "hint": "Markdown is supported"
+      },
+      "preview": {
+        "title": "Preview"
+      },
+      "fileupload": "Upload files",
+      "fileupload_hint": "(drag onto textarea to insert)",
+      "tags": "Tags"
+    },
+    "confirm": {
+      "title": "Confirm deletion",
+      "message": "Are you sure to delete \"{post}\" ?"
+    },
+    "post": {
+      "not-available": {
+        "title": "Post not available",
+        "message": "This post is not available or has been deleted. You can find all posts in the overview, or use the search function to find a specific post."
+      }
+    }
+  },
+  "admin": {
+    "title": "User Management",
+    "table": {
+      "columns": {
+        "user": "User",
+        "oauth": "Authenticated via",
+        "roles": "Roles",
+        "posts": "Posts",
+        "permissions": {
+          "edit_rights": "Edit Roles",
+          "create_post": "Create",
+          "edit_post": "Edit",
+          "delete_post": "Delete"
+        }
+      }
+    }
+  },
+  "login": {
+    "title": "Create Account",
+    "description": "Welcome, we're ready to go.\nWe have retrieved the data below from the registration service provider and would like to store it with us.\nAdapt it if necessary and choose a user name.",
+    "message": {
+      "success": "Hello {fullname} ! You're now logged in."
+    },
+    "form": {
+      "label": {
+        "id": "ID",
+        "email": "Email",
+        "username": "Username",
+        "fullname": "Your name"
+      },
+      "username-requirements": "The username must be between 3 and 32 characters long and can only consist of letters a-z/A-Z, digits 0-9 and characters ._-"
+    },
+    "user_not_found": "User not found."
+  }
+}

@@ -1,0 +1,49 @@
+<div id="post-list">
+  {% for post in list.cards %}
+  <div class="row mb-2">
+    <div class="col">
+      <div class="card flex-md-row mb-4 box-shadow h-md-250">
+        <div class="card-body{% if post.draft %} draft{% endif %}">
+          {% if post.can_edit || post.can_delete %}
+          <div class="clearfix mb-4">
+            {% if post.can_edit %}
+            <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ list.t("app.base.edit") }}</a>
+            {% endif %}
+          </div>
+          {% endif %}
+          <h3 class="mb-0 display-4 postTitle"><a class="text-reset text-decoration-none" href="/posts/post/{{ post.id }}">{{ post.title }}</a></h3>
+          <p class="card-text my-4">{{ post.description }}</p>
+          {% include "posts/_meta.html" %}
+          <div class="my-4">
+            <a href="/posts/post/{{ post.id }}" class="text-decoration-none">{{ list.t("app.base.read") }} →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if list.cards.is_empty() && !list.search.is_empty() %}
+  <div class="alert alert-light text-center">{{ list.no_results_text() }}</div>
+  {% endif %}
+
+  {% if list.total_pages > 1 %}
+  <nav>
+    <ul class="pagination justify-content-end">
+      <li class="page-item{% if list.page <= 1 %} disabled{% endif %}">
+        <a class="page-link" href="{{ list.page_url(&(list.page - 1)) }}">&lt;</a>
+      </li>
+      {% for p in list.pages() %}
+        {% if let Some(p) = p %}
+        <li class="page-item{% if *p == list.page %} active{% endif %}"><a class="page-link" href="{{ list.page_url(p) }}">{{ p }}</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item{% if list.page >= list.total_pages %} disabled{% endif %}">
+        <a class="page-link" href="{{ list.page_url(&(list.page + 1)) }}">&gt;</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+</div>

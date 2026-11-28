@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="jumbotron rounded mb-4 p-3 p-md-5 blog-bg">
+    <div class="col px-0">
+      <h1 class="display-2 font-italic">{{ layout.t("posts.blogTitle") }}</h1>
+      <p class="display-6 my-1 text-dark" style="font-size: 1.75rem">{{ layout.t("posts.blogShortDescription") }}</p>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-8 col-lg-border">
+      {% if layout.permissions().can_create_post %}
+      <div class="clearfix mb-4">
+        <a class="btn btn-sm btn-secondary float-end" href="/posts/post/new">+ {{ layout.t("app.base.create_post") }}</a>
+      </div>
+      {% endif %}
+      {% include "posts/_list.html" %}
+    </div>
+    <div class="col-lg-4">
+      <div class="tag-cloud py-3">
+        {% for tag in tags %}
+          <a href="/posts?search={{ tag.name|urlencode }}"
+             style="font-size: {{ tag.font_size() }}rem; color: hsl(200, {{ 75 + tag.weight / 4 }}%, {{ 30 + tag.weight / 3 }}%)"
+             title="{{ tag.count }}">{{ tag.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

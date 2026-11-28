@@ -1,0 +1,15 @@
+<div class="mb-1 text-muted creator">
+  🕓 {{ post.created }}{% if let Some(by) = post.created_by %} <i>{{ by }}</i>{% endif %}
+</div>
+{% if let Some(updated) = post.updated %}
+<div class="mb-1 text-muted editor">
+  ✎ {{ updated }}{% if let Some(by) = post.updated_by %} <i>{{ by }}</i>{% endif %}
+</div>
+{% endif %}
+{% if !post.tags.is_empty() %}
+<div class="mt-2">
+  {% for tag in post.tags %}
+  <a class="badge rounded-pill text-bg-secondary text-decoration-none me-1" href="/posts?search={{ tag|urlencode }}">{{ tag }}</a>
+  {% endfor %}
+</div>
+{% endif %}

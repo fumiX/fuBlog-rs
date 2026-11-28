@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} – {{ layout.t("posts.blogTitle") }}{% endblock %}
+
+{% block meta %}
+<meta name="description" content="{{ post.description }}">
+<meta property="og:title" content="{{ post.title }}">
+<meta property="og:description" content="{{ post.description }}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{ layout.config.base_url }}/posts/post/{{ post.id }}">
+<meta property="og:image" content="{{ layout.config.base_url }}/api/posts/{{ post.id }}/og-image">
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row mb-2">
+    <div class="col">
+      <div class="card flex-md-row mb-4 box-shadow h-md-250">
+        <div class="card-body{% if post.draft %} draft{% endif %}">
+          <div class="clearfix mb-4">
+            <a class="btn btn-sm btn-outline-primary" href="/posts">← {{ layout.t("app.base.back") }}</a>
+            {% if post.can_edit %}
+            <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ layout.t("app.base.edit") }}</a>
+            {% endif %}
+          </div>
+          <h1 class="mb-0 display-4">{{ post.title }}</h1>
+          <p class="card-text my-4 fst-italic text-muted">{{ post.description }}</p>
+          {% include "posts/_meta.html" %}
+          <div class="mt-4 markdown">{{ html|safe }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
