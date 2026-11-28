@@ -43,12 +43,12 @@ on the **existing Postgres schema**.
 - [x] Dev fake OAuth portal ported as workspace crate `fublog-portal` (plain HTTP, spec-compliant discovery, HS256 ID tokens)
 - [ ] Deactivating users from the admin view (`is_active` is already respected at login)
 
-### Phase 3 — Editing
-- [ ] New/edit post form, tags with fuzzy autocomplete (`pg_trgm` similarity)
-- [ ] Live markdown preview via datastar SSE (debounced)
-- [ ] Attachments (image/audio upload, sha256 dedup into `file`), insert at cursor
-- [ ] Delete post (fix: migration adding `ON DELETE CASCADE` to `post_tag`/`attachment`)
-- [ ] Full markdown pipeline: Kroki, image attributes, `audio:` images, iframes allowed
+### Phase 3 — Editing ✅
+- [x] New/edit post form (`/posts/post/new`, `/posts/post/{id}/edit`), works without JS too; tags as chips with autocomplete (prefix match, then `pg_trgm` similarity)
+- [x] Live markdown preview via datastar (form posted debounced, `#preview` patched)
+- [x] Attachments: uploaded immediately (type detected from magic bytes: png/jpeg/gif/webp/bmp, mp3/wav/ogg; no SVG), sha256 dedup into `file`; insert at cursor via button, drag of the attachment card, or by dropping files onto the text area
+- [x] Delete post (with confirmation), migration `0003` adds `ON DELETE CASCADE` to `post_tag`/`attachment`
+- [x] Markdown pipeline (`markdown.rs`): comrak (GFM), syntect highlighting emitting highlight.js class names (one stylesheet — the TS gradient themes — for old and new posts), Kroki diagrams (cached, embedded as SVG `<img>` so diagram SVGs can't run scripts; `KROKI_URL` configurable), image attribute syntax, `audio:` images, ammonia sanitizing (iframes allowed, inline styles limited to width/height/max-*)
 
 ### Phase 4 — Extras
 - [ ] OpenAI summary + DALL·E image generation (`async-openai`)
@@ -70,6 +70,10 @@ on the **existing Postgres schema**.
 - Search input went unescaped into `to_tsquery` (syntax errors on `&`, `:` …)
 - Single post endpoint ignored draft visibility
 - Usernames: digits were rejected although the message allows them, only the first space became a dot
+- `GET /api/posts/delete/:id` had no authentication at all (and was a GET)
+- Server-side rendering prefixed *every* image URL with `/api/file/`, breaking external images; now only file hashes are mapped
+- WAV detection (`RIFF`) also matched WebP images
+- Changed on purpose: authors can edit/delete their own posts only while they have the WRITER role (TS: always), so the editor's helper endpoints have consistent permissions
 
 ## URL compatibility
 

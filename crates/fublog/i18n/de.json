@@ -62,14 +62,26 @@
       },
       "tags": {
         "tags": "Schlagworte",
-        "enter": "Geben Sie Schlagworte ein..."
+        "enter": "Schlagwort eingeben und Enter drücken …",
+        "remove": "Schlagwort entfernen"
       },
       "fileupload": "keine angehängten Dateien | eine angehängte Datei | {count} angehängte Dateien",
-      "fileupload_hint": "(Datei per Drag & Drop in den Text ziehen)"
+      "fileupload_hint": "(per Button oder Drag & Drop in den Text einfügen)",
+      "new": "Neuer Post",
+      "edit": "Post bearbeiten",
+      "attachments": "Angehängte Dateien",
+      "dropzone": "Neue Dateien hierher ziehen oder hier klicken, um Dateien auszuwählen",
+      "dropzone-active": "Dateien fallen lassen",
+      "error": {
+        "title": "Bitte gib einen Titel ein.",
+        "markdown": "Bitte gib einen Text ein.",
+        "file-type": "Nicht unterstützter Dateityp (nur Bilder und Audio): {files}"
+      }
     },
     "confirm": {
       "title": "Löschen bestätigen",
-      "message": "Willst du \"{post}\" wirklich löschen?"
+      "message": "Willst du \"{post}\" wirklich löschen?",
+      "delete": "Löschen"
     },
     "post": {
       "not-available": {

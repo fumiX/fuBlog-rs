@@ -10,8 +10,6 @@ use axum::{
 pub enum AppError {
     #[error("Not found")]
     NotFound,
-    #[error("This content is no longer available")]
-    Gone,
     #[error("Bad request: {0}")]
     BadRequest(String),
     #[error("Unauthorized")]
@@ -30,7 +28,6 @@ impl AppError {
     fn status(&self) -> StatusCode {
         match self {
             AppError::NotFound => StatusCode::NOT_FOUND,
-            AppError::Gone => StatusCode::GONE,
             AppError::BadRequest(_) => StatusCode::BAD_REQUEST,
             AppError::Unauthorized => StatusCode::UNAUTHORIZED,
             AppError::Forbidden => StatusCode::FORBIDDEN,

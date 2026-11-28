@@ -61,12 +61,27 @@
         "title": "Preview"
       },
       "fileupload": "Upload files",
-      "fileupload_hint": "(drag onto textarea to insert)",
-      "tags": "Tags"
+      "fileupload_hint": "(insert into the text with the button or by drag and drop)",
+      "tags": {
+        "tags": "Tags",
+        "enter": "Enter a tag and press Enter …",
+        "remove": "Remove tag"
+      },
+      "new": "New post",
+      "edit": "Edit post",
+      "attachments": "Attached files",
+      "dropzone": "Drop new files here or click to select files",
+      "dropzone-active": "Drop files",
+      "error": {
+        "title": "Please enter a title.",
+        "markdown": "Please enter a text.",
+        "file-type": "Unsupported file type (only images and audio): {files}"
+      }
     },
     "confirm": {
       "title": "Confirm deletion",
-      "message": "Are you sure to delete \"{post}\" ?"
+      "message": "Are you sure to delete \"{post}\" ?",
+      "delete": "Delete"
     },
     "post": {
       "not-available": {

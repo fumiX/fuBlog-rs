@@ -1,0 +1,10 @@
+<div id="tag-chips" class="tag-chips">
+  {% for tag in chips.tags %}
+  <span class="badge tag-chip">
+    {{ tag }}
+    <button type="button" class="btn-close btn-close-white ms-1" aria-label="{{ chips.remove_label }}" title="{{ chips.remove_label }}"
+            data-on:click="@post('{{ chips.remove_url(tag) }}', {contentType: 'form'})"></button>
+    <input type="hidden" name="tags" value="{{ tag }}">
+  </span>
+  {% endfor %}
+</div>

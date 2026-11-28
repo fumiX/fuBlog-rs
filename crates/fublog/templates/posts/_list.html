@@ -6,6 +6,11 @@
         <div class="card-body{% if post.draft %} draft{% endif %}">
           {% if post.can_edit || post.can_delete %}
           <div class="clearfix mb-4">
+            {% if post.can_delete %}
+            <form method="post" action="/posts/post/{{ post.id }}/delete" class="float-end" data-on:submit="{{ post.delete_confirm_js() }}">
+              <button type="submit" class="btn btn-sm btn-danger">{{ list.t("app.base.delete") }}</button>
+            </form>
+            {% endif %}
             {% if post.can_edit %}
             <a class="btn btn-sm btn-secondary float-end mx-2" href="/posts/post/{{ post.id }}/edit">{{ list.t("app.base.edit") }}</a>
             {% endif %}

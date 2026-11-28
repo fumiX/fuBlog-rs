@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}{{ self.heading() }} – {{ layout.t("posts.blogTitle") }}{% endblock %}
+
+{% block content %}
+<script>
+  // Helpers for the markdown text area, used by the datastar expressions of the editor.
+  window.fublogEditor = {
+    area: () => document.getElementById("markdown"),
+    changed(area) {
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    insert(text) {
+      const area = this.area();
+      area.setRangeText(text, area.selectionStart, area.selectionEnd, "end");
+      area.focus();
+      this.changed(area);
+    },
+    removeFile(sha256) {
+      const area = this.area();
+      const pattern = new RegExp("!\\[[^\\]]*\\]\\(" + sha256 + "[^)]*\\)\\n?", "g");
+      area.value = area.value.replace(pattern, "");
+      this.changed(area);
+    },
+    upload(files, insert) {
+      const input = document.getElementById("file-input");
+      input.files = files;
+      document.getElementById("upload-insert").value = insert ? "1" : "";
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+  };
+</script>
+
+<div class="container-fluid post-editor">
+  <div class="row">
+    <div class="col-lg-6 editor-col">
+      <div class="card mb-4 box-shadow">
+        <div class="card-body">
+          <h1 class="h3 mb-3">{{ self.heading() }}</h1>
+          {% include "editor/_errors.html" %}
+
+          <form id="post-form" method="post" action="{{ self.action() }}" novalidate
+                data-on:submit__prevent="@post('{{ self.action() }}', {contentType: 'form'})">
+            <div class="form-floating mb-3">
+              <input type="text" class="form-control" id="title" name="title" value="{{ title }}" placeholder="-" required
+                     data-on:input__debounce.500ms="@post('/posts/editor/preview', {contentType: 'form'})">
+              <label for="title">{{ layout.t("posts.form.title") }}</label>
+            </div>
+
+            <div class="form-floating mb-3">
+              <textarea class="form-control" id="description" name="description" placeholder="-"
+                        style="height: 6rem">{{ description }}</textarea>
+              <label for="description">{{ layout.t("posts.form.description") }}</label>
+            </div>
+
+            <div class="mb-3 tag-editor">
+              <label for="new-tag" class="form-label">{{ layout.t("posts.form.tags.tags") }}</label>
+              <div class="form-control">
+                {% include "editor/_tag_chips.html" %}
+                <input type="text" id="new-tag" name="new_tag" autocomplete="off" class="tag-input"
+                       placeholder="{{ layout.t("posts.form.tags.enter") }}"
+                       data-on:keydown="evt.key === 'Enter' && (evt.preventDefault(), @post('/posts/editor/tags', {contentType: 'form'}))"
+                       data-on:input__debounce.250ms="@post('/posts/editor/tag-suggestions', {contentType: 'form'})">
+              </div>
+              <div id="tag-suggestions"></div>
+            </div>
+
+            <div class="form-floating mb-3">
+              <textarea class="form-control md-area" id="markdown" name="markdown" placeholder="-" required
+                        style="height: 40vh; min-height: 200px" aria-describedby="markdownHelp"
+                        data-on:input__debounce.500ms="@post('/posts/editor/preview', {contentType: 'form'})"
+                        data-on:drop="evt.dataTransfer.files.length && (evt.preventDefault(), fublogEditor.upload(evt.dataTransfer.files, true))">{{ markdown }}</textarea>
+              <label for="markdown">{{ layout.t("posts.form.message.label") }}</label>
+              <div id="markdownHelp" class="form-text">{{ layout.t("posts.form.message.hint") }}</div>
+            </div>
+
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" id="draft" name="draft"{% if draft %} checked{% endif %}>
+              <label class="form-check-label" for="draft">{{ layout.t("posts.form.draft") }}</label>
+            </div>
+
+            <div class="upload-card mb-3" data-signals:drop-active="false">
+              <h4 class="h6">{{ layout.t("posts.form.attachments") }}
+                <span class="tiny">{{ layout.t("posts.form.fileupload_hint") }}</span></h4>
+              <div id="attachment-list" class="attachment-list">
+                {% for a in attachments %}{% include "editor/_attachment.html" %}{% endfor %}
+              </div>
+              <input type="file" id="file-input" name="files" form="upload-form" multiple hidden
+                     accept="image/png, image/jpeg, image/gif, image/webp, image/bmp, audio/mpeg, audio/wav, audio/ogg"
+                     data-on:change="@post('/posts/editor/upload', {contentType: 'form', selector: '#upload-form'})">
+              <input type="hidden" id="upload-insert" name="insert" form="upload-form">
+              <div id="dropzone" class="dropzone" role="button" tabindex="0"
+                   data-class:active="$dropActive"
+                   data-on:click="document.getElementById('file-input').click()"
+                   data-on:dragover__prevent="$dropActive = true"
+                   data-on:dragleave="$dropActive = false"
+                   data-on:drop__prevent="$dropActive = false; fublogEditor.upload(evt.dataTransfer.files, false)">
+                <div class="plus">⇪</div>
+                <span class="label" data-show="!$dropActive">{{ layout.t("posts.form.dropzone") }}</span>
+                <span class="label" data-show="$dropActive" style="display: none">{{ layout.t("posts.form.dropzone-active") }}</span>
+              </div>
+              <div id="upload-error"></div>
+            </div>
+
+            <div class="clearfix">
+              <button type="submit" class="btn btn-sm btn-primary float-end">{{ layout.t("app.base.save") }}</button>
+              <a class="btn btn-sm btn-secondary float-end mx-3" href="{{ self.cancel_url() }}">{{ layout.t("app.base.cancel") }}</a>
+            </div>
+          </form>
+          <form id="upload-form" enctype="multipart/form-data" novalidate></form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6 editor-col">
+      {% include "editor/_preview.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}

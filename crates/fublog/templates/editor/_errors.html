@@ -1,0 +1,7 @@
+<div id="form-errors">
+  {% if !errors.is_empty() %}
+  <div class="alert alert-danger">
+    {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+  </div>
+  {% endif %}
+</div>

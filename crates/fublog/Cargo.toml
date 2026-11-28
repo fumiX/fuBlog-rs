@@ -30,6 +30,11 @@ tokio = { version = "1", features = ["full"] }
 tower-http = { version = "0.7", features = ["trace", "compression-gzip"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+comrak = { version = "1.2.0", default-features = false }
+ammonia = "4.2.5"
+syntect = { version = "5.3.0", default-features = false, features = ["default-syntaxes", "regex-fancy", "parsing", "html"] }
+flate2 = "1.1.11"
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
 
 [build-dependencies]
 grass = "0.13"

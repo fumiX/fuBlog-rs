@@ -13,7 +13,7 @@ $color-mode-type: data;
         filter: invert(100%);
     }
 
-    // code highlighting theme: generated from syntect (see markdown module)
+    @import "hljs/gradient-dark";
 }
 
 @include color-mode(light) {
@@ -51,5 +51,5 @@ $color-mode-type: data;
         filter: invert(0);
     }
 
-    // code highlighting theme: generated from syntect (see markdown module)
+    @import "hljs/gradient-light";
 }

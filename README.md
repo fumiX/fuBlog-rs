@@ -38,6 +38,7 @@ Environment variables, same names as in the TypeScript version:
 | `APP_IMPRINT_LABEL` / `APP_IMPRINT_URL` | imprint link in the footer |
 | `APP_MAIN_WEBSITE_LABEL` / `APP_MAIN_WEBSITE_URL` | extra link in the navbar |
 | `APP_GITHUB_REPOSITORY_SLUG` | e.g. `fumiX/fuBlog`, shows the GitHub link in the footer |
+| `KROKI_URL` | Kroki server for ```` ```diagram-… ```` code blocks, default `https://kroki.io` |
 | `OAUTH_<TYPE>[_<N>]_CLIENT_ID` / `_CLIENT_SECRET` / `_ISSUER` | login providers, `TYPE` is `GOOGLE`, `GITLAB` or `FAKE` (dev only); `ISSUER` is the provider's domain, defaults to `accounts.google.com` / `gitlab.com` / `localhost:5030` |
 | `OAUTH_REDIRECT_URI` | `$CLIENT_BASE_URL/login` (register this URL at the provider) |
 | `OAUTH_ADMIN_EMAIL` / `OAUTH_ADMIN_ISSUER` / `OAUTH_ADMIN_TYPE` | set all three to make the first registering user with this login an ADMIN |

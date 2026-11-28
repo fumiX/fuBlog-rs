@@ -111,12 +111,18 @@ pub struct Post {
 }
 
 impl PostSummary {
-    pub fn can_edit(&self, user: Option<&LoggedInUser>) -> bool {
-        user.is_some_and(|u| u.permissions.can_edit_post || u.user.id == self.created_by_id)
+    fn is_own(&self, user: &LoggedInUser) -> bool {
+        user.user.id == self.created_by_id
     }
 
+    /// Editors may edit all posts, writers their own ones.
+    pub fn can_edit(&self, user: Option<&LoggedInUser>) -> bool {
+        user.is_some_and(|u| u.permissions.can_edit_post || (u.permissions.can_create_post && self.is_own(u)))
+    }
+
+    /// Users with the delete permission may delete all posts, writers their own ones.
     pub fn can_delete(&self, user: Option<&LoggedInUser>) -> bool {
-        user.is_some_and(|u| u.permissions.can_delete_post || u.user.id == self.created_by_id)
+        user.is_some_and(|u| u.permissions.can_delete_post || (u.permissions.can_create_post && self.is_own(u)))
     }
 }
 

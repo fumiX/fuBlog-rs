@@ -1,16 +1,28 @@
+use std::convert::Infallible;
+
+use askama::Template;
 use axum::{
     Router,
     extract::{Request, State},
-    http::{Method, header},
+    http::{HeaderMap, Method, header},
     middleware::{self, Next},
-    response::{IntoResponse, Redirect, Response},
+    response::{
+        IntoResponse, Redirect, Response,
+        sse::{Event, Sse},
+    },
     routing::get,
 };
+use datastar::prelude::ExecuteScript;
 
-use crate::{assets, error::AppError, state::AppState};
+use crate::{
+    assets,
+    error::{AppError, AppResult},
+    state::AppState,
+};
 
 mod admin;
 mod auth;
+mod editor;
 mod files;
 mod posts;
 
@@ -21,6 +33,7 @@ pub fn router(state: AppState) -> Router {
         .route("/static/{*path}", get(assets::static_file))
         .route("/favicon.ico", get(|| async { Redirect::permanent("/static/img/favicon.svg") }))
         .merge(posts::router())
+        .merge(editor::router())
         .merge(files::router())
         .merge(auth::router())
         .merge(admin::router())
@@ -45,4 +58,26 @@ async fn same_origin_check(State(state): State<AppState>, request: Request, next
         }
     }
     next.run(request).await
+}
+
+/// Whether the request was sent by datastar (and expects SSE events as response).
+pub(crate) fn is_datastar(headers: &HeaderMap) -> bool {
+    headers.contains_key("datastar-request")
+}
+
+/// Responds with the given datastar events.
+pub(crate) fn sse(events: impl IntoIterator<Item = Event>) -> Response {
+    let events: Vec<Event> = events.into_iter().collect();
+    Sse::new(futures::stream::iter(events.into_iter().map(Ok::<_, Infallible>))).into_response()
+}
+
+/// Renders a template (fragment) to a string.
+pub(crate) fn render(template: &impl Template) -> AppResult<String> {
+    template.render().map_err(|e| AppError::Other(e.into()))
+}
+
+/// Datastar event navigating the browser to another (local) page.
+pub(crate) fn navigate(url: &str) -> Event {
+    let url = serde_json::to_string(url).unwrap_or_default();
+    ExecuteScript::new(format!("window.location.href = {url}")).into()
 }

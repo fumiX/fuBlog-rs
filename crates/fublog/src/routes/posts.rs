@@ -1,21 +1,17 @@
 //! Post list, search and single post view.
 
-use std::convert::Infallible;
-
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
     Router,
     extract::{Path, Query, State},
-    response::{
-        IntoResponse, Response,
-        sse::{Event, Sse},
-    },
+    response::Response,
     routing::get,
 };
 use datastar::{axum::ReadSignals, prelude::*};
 use serde::Deserialize;
 
+use super::{render, sse};
 use crate::{
     auth::CurrentUser,
     error::{AppError, AppResult},
@@ -67,6 +63,8 @@ struct PostCard {
     tags: Vec<String>,
     can_edit: bool,
     can_delete: bool,
+    /// Question asked before deleting the post
+    delete_confirm: String,
 }
 
 impl PostCard {
@@ -75,6 +73,7 @@ impl PostCard {
             id: post.id,
             can_edit: post.can_edit(viewer),
             can_delete: post.can_delete(viewer),
+            delete_confirm: locale.t_with("posts.confirm.message", &[("post", &post.title)]),
             created: locale.format_date(&post.created_at),
             updated: post.updated_at.as_ref().map(|d| locale.format_date(d)),
             title: post.title,
@@ -84,6 +83,13 @@ impl PostCard {
             updated_by: post.updated_by,
             tags: post.tags,
         }
+    }
+}
+
+impl PostCard {
+    /// JavaScript expression for the submit handler of the delete form.
+    fn delete_confirm_js(&self) -> String {
+        format!("confirm({}) || evt.preventDefault()", serde_json::to_string(&self.delete_confirm).unwrap_or_default())
     }
 }
 
@@ -213,18 +219,17 @@ async fn posts_list_fragment(
 ) -> AppResult<Response> {
     let params = ListParams { page: Some(1), search: signals.search, operator: signals.operator };
     let list = load_post_list(&state, user.get(), locale, params).await?;
-    let html = PostListFragment { list: &list }.render().map_err(|e| AppError::Other(e.into()))?;
+    let html = render(&PostListFragment { list: &list })?;
     let url = if list.search.is_empty() { "/posts".to_string() } else { list.page_url(&1) };
 
-    let events: Vec<Event> = vec![
+    Ok(sse([
         PatchElements::new(html).into(),
         ExecuteScript::new(format!(
             "window.history.replaceState(null, '', {})",
             serde_json::to_string(&url).unwrap_or_default()
         ))
         .into(),
-    ];
-    Ok(Sse::new(futures::stream::iter(events.into_iter().map(Ok::<_, Infallible>))).into_response())
+    ]))
 }
 
 #[derive(Template, WebTemplate)]

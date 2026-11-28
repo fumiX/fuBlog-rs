@@ -1,0 +1,6 @@
+<div id="tag-suggestions" class="list-group tag-suggestions">
+  {% for tag in suggestions %}
+  <button type="button" class="list-group-item list-group-item-action"
+          data-on:click="@post('{{ self.add_url(tag) }}', {contentType: 'form'})">{{ tag }}</button>
+  {% endfor %}
+</div>

@@ -5,6 +5,7 @@ mod db;
 mod error;
 mod i18n;
 mod layout;
+mod markdown;
 mod model;
 mod oauth;
 mod repo;
@@ -37,7 +38,8 @@ async fn main() -> anyhow::Result<()> {
         .timeout(std::time::Duration::from_secs(15))
         .user_agent(concat!("fuBlog/", env!("CARGO_PKG_VERSION")))
         .build()?;
-    let state = AppState { db, config: config.clone(), providers, http };
+    let markdown = Arc::new(markdown::MarkdownRenderer::new(http.clone(), config.kroki_url.clone()));
+    let state = AppState { db, config: config.clone(), providers, http, markdown };
 
     let app = routes::router(state).layer(CompressionLayer::new()).layer(TraceLayer::new_for_http());
 

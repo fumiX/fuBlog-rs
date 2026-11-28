@@ -304,6 +304,150 @@ pub async fn set_user_roles(pool: &PgPool, id: i64, roles: &[UserRole]) -> sqlx:
     Ok(result.rows_affected() > 0)
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Editing posts
+
+/// A file attached to a post (shown in the editor).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct Attachment {
+    pub sha256: String,
+    pub filename: String,
+    pub mime_type: String,
+}
+
+pub async fn post_attachments(pool: &PgPool, post_id: i64) -> sqlx::Result<Vec<Attachment>> {
+    sqlx::query_as(
+        "SELECT a.file_sha256 AS sha256, a.filename, f.mime_type FROM attachment a
+         JOIN file f ON f.sha256 = a.file_sha256 WHERE a.post_id = $1 ORDER BY a.id",
+    )
+    .bind(post_id)
+    .fetch_all(pool)
+    .await
+}
+
+/// Mime types of the given files (unknown hashes are left out).
+pub async fn file_mime_types(pool: &PgPool, sha256: &[String]) -> sqlx::Result<Vec<(String, String)>> {
+    sqlx::query_as("SELECT sha256, mime_type FROM file WHERE sha256 = ANY($1)").bind(sha256).fetch_all(pool).await
+}
+
+/// Stores a file (if not already present) and returns its SHA256 hash (base64url, 43 characters).
+pub async fn store_file(pool: &PgPool, data: &[u8], mime_type: &str) -> sqlx::Result<String> {
+    use base64::Engine as _;
+    use sha2::Digest as _;
+    let sha256 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(sha2::Sha256::digest(data));
+    sqlx::query(
+        "INSERT INTO file (sha256, binary_data, mime_type) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING",
+    )
+    .bind(&sha256)
+    .bind(data)
+    .bind(mime_type)
+    .execute(pool)
+    .await?;
+    Ok(sha256)
+}
+
+/// Autocompletion for tags: names starting with the input first, then similar names (`pg_trgm`).
+pub async fn suggest_tags(pool: &PgPool, input: &str, limit: i64) -> sqlx::Result<Vec<String>> {
+    sqlx::query_scalar(
+        "SELECT name FROM tag
+         WHERE starts_with(lower(name), lower($1)) OR similarity(name, $1) > 0.3
+         ORDER BY starts_with(lower(name), lower($1)) DESC, similarity(name, $1) DESC, name
+         LIMIT $2",
+    )
+    .bind(input)
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+}
+
+/// The content of a post as entered in the editor.
+pub struct PostInput<'a> {
+    pub title: &'a str,
+    pub description: &'a str,
+    pub markdown: &'a str,
+    pub sanitized_html: &'a str,
+    pub draft: bool,
+    pub tags: &'a [String],
+    /// `(sha256, filename)`
+    pub attachments: &'a [(String, String)],
+}
+
+/// Creates (`id` = `None`) or updates a post including its tags and attachments. Returns the id.
+pub async fn save_post(pool: &PgPool, id: Option<i64>, user_id: i64, input: PostInput<'_>) -> sqlx::Result<i64> {
+    let mut tx = pool.begin().await?;
+    let id: i64 = match id {
+        None => {
+            sqlx::query_scalar(
+                "INSERT INTO post (title, description, markdown, sanitized_html, draft, created_at, created_by_id)
+                 VALUES ($1, $2, $3, $4, $5, now() AT TIME ZONE 'UTC', $6) RETURNING id",
+            )
+            .bind(input.title)
+            .bind(input.description)
+            .bind(input.markdown)
+            .bind(input.sanitized_html)
+            .bind(input.draft)
+            .bind(user_id)
+            .fetch_one(&mut *tx)
+            .await?
+        }
+        Some(id) => sqlx::query_scalar(
+            "UPDATE post SET title = $2, description = $3, markdown = $4, sanitized_html = $5, draft = $6,
+                        updated_at = now() AT TIME ZONE 'UTC', updated_by_id = $7
+                 WHERE id = $1 RETURNING id",
+        )
+        .bind(id)
+        .bind(input.title)
+        .bind(input.description)
+        .bind(input.markdown)
+        .bind(input.sanitized_html)
+        .bind(input.draft)
+        .bind(user_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)?,
+    };
+
+    sqlx::query("DELETE FROM post_tag WHERE post_id = $1").bind(id).execute(&mut *tx).await?;
+    if !input.tags.is_empty() {
+        // `DO UPDATE` (instead of `DO NOTHING`) so that existing tags are returned, too
+        let tag_ids: Vec<i64> = sqlx::query_scalar(
+            "INSERT INTO tag (name) SELECT DISTINCT unnest($1::varchar[])
+             ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id",
+        )
+        .bind(input.tags)
+        .fetch_all(&mut *tx)
+        .await?;
+        sqlx::query("INSERT INTO post_tag (post_id, tag_id) SELECT $1, unnest($2::bigint[])")
+            .bind(id)
+            .bind(&tag_ids)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    sqlx::query("DELETE FROM attachment WHERE post_id = $1").bind(id).execute(&mut *tx).await?;
+    if !input.attachments.is_empty() {
+        let (hashes, names): (Vec<String>, Vec<String>) = input.attachments.iter().cloned().unzip();
+        sqlx::query(
+            "INSERT INTO attachment (post_id, file_sha256, filename)
+             SELECT $1, a.sha256, a.filename FROM unnest($2::varchar[], $3::varchar[]) AS a(sha256, filename)
+             WHERE EXISTS (SELECT 1 FROM file f WHERE f.sha256 = a.sha256)",
+        )
+        .bind(id)
+        .bind(&hashes)
+        .bind(&names)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(id)
+}
+
+/// Deletes a post (tags and attachments are deleted by `ON DELETE CASCADE`). Returns false if there was none.
+pub async fn delete_post(pool: &PgPool, id: i64) -> sqlx::Result<bool> {
+    let result = sqlx::query("DELETE FROM post WHERE id = $1").bind(id).execute(pool).await?;
+    Ok(result.rows_affected() > 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,23 +1,19 @@
 //! User administration: list of users and editing of their roles.
 
-use std::convert::Infallible;
-
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
     Router,
     extract::{Path, State},
     http::HeaderMap,
-    response::{
-        IntoResponse, Redirect, Response,
-        sse::{Event, Sse},
-    },
+    response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
 use axum_extra::extract::Form;
 use datastar::prelude::*;
 use serde::Deserialize;
 
+use super::{is_datastar, render, sse};
 use crate::{
     auth::RequireUser,
     error::{AppError, AppResult},
@@ -124,12 +120,10 @@ async fn update_roles(
         None
     };
 
-    if headers.get("datastar-request").is_none() {
+    if !is_datastar(&headers) {
         return Ok(Redirect::to("/administration").into_response());
     }
     let user = repo::get_user(&state.db, id).await?.ok_or(AppError::NotFound)?;
     let row = UserRow { error, ..UserRow::new(locale, user) };
-    let html = UserRowFragment { row: &row }.render().map_err(|e| AppError::Other(e.into()))?;
-    let event: Event = PatchElements::new(html).into();
-    Ok(Sse::new(futures::stream::iter([Ok::<_, Infallible>(event)])).into_response())
+    Ok(sse([PatchElements::new(render(&UserRowFragment { row: &row })?).into()]))
 }

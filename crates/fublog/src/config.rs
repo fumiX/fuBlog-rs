@@ -27,6 +27,8 @@ pub struct Config {
     pub imprint: Option<Hyperlink>,
     pub main_website: Option<Hyperlink>,
     pub github_repository_slug: Option<String>,
+    /// Kroki server for diagrams (`KROKI_URL`, default `https://kroki.io`)
+    pub kroki_url: String,
     /// Callback URL registered at the OAuth providers (same default as the TS version).
     pub oauth_redirect_uri: String,
     pub oauth_providers: Vec<ProviderConfig>,
@@ -65,6 +67,7 @@ impl Config {
             imprint: hyperlink("APP_IMPRINT_LABEL", "APP_IMPRINT_URL"),
             main_website: hyperlink("APP_MAIN_WEBSITE_LABEL", "APP_MAIN_WEBSITE_URL"),
             github_repository_slug: non_blank("APP_GITHUB_REPOSITORY_SLUG"),
+            kroki_url: non_blank("KROKI_URL").unwrap_or_else(|| "https://kroki.io".into()),
         })
     }
 
