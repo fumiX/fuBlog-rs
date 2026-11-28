@@ -34,12 +34,14 @@ on the **existing Postgres schema**.
 - [x] Tag cloud (top 15 tags), server-rendered HTML instead of the canvas `wordcloud` library
 - [ ] OG share image `/api/posts/{id}/og-image` (tiny-skia + ab_glyph)
 
-### Phase 2 — Authentication & users
-- [ ] OIDC login for GOOGLE / GITLAB / FAKE providers (env-configured, same vars as `load-oauth-providers-from-env.ts`)
-- [ ] Registration flow (username/full name/profile picture as data URL), first admin via `ADMIN_LOGIN`
-- [ ] Session handling, logout, `LoggedInUser` extractor + permissions (ADMIN / WRITER / EDITOR)
-- [ ] Admin users view with role editing (datastar)
-- [ ] Port the dev fake OAuth portal as a second workspace crate `fublog-portal`
+### Phase 2 — Authentication & users ✅
+- [x] OIDC login (code flow + PKCE + nonce) for GOOGLE / GITLAB / FAKE providers, same env vars as `load-oauth-providers-from-env.ts`; callback stays at `/login` so registered redirect URIs keep working
+- [x] Registration flow (username with live datastar check, full name, profile picture as data URL), first admin via `OAUTH_ADMIN_*`
+- [x] Server-side sessions (`session` table, token hash only, rotated on login), logout, `CurrentUser`/`RequireUser` extractors, permissions (ADMIN / WRITER / EDITOR)
+- [x] Admin users view, roles edited via datastar checkboxes (works without JS too); admins cannot remove their own ADMIN role
+- [x] Same-origin check for all non-GET requests (CSRF), only local redirect targets after login
+- [x] Dev fake OAuth portal ported as workspace crate `fublog-portal` (plain HTTP, spec-compliant discovery, HS256 ID tokens)
+- [ ] Deactivating users from the admin view (`is_active` is already respected at login)
 
 ### Phase 3 — Editing
 - [ ] New/edit post form, tags with fuzzy autocomplete (`pg_trgm` similarity)
@@ -50,7 +52,7 @@ on the **existing Postgres schema**.
 
 ### Phase 4 — Extras
 - [ ] OpenAI summary + DALL·E image generation (`async-openai`)
-- [ ] SMTP notification on registration (`lettre`)
+- [ ] SMTP notification on registration (`lettre`), hook point: `routes/auth.rs::register`
 - [ ] GitHub sharepic proxy with hourly cache/ETag
 - [x] i18n (de/en from the existing JSON files, via `Accept-Language`)
 - [x] Light/dark toggle (datastar signal, persisted in localStorage)
@@ -61,6 +63,13 @@ on the **existing Postgres schema**.
 - [ ] Verify against a copy of the production DB (adoption path, FTS ranking, file URLs)
 - [ ] Integration tests for routes (sqlx test DB)
 - [ ] CI (GitHub Actions: fmt, clippy, test)
+
+## Fixed along the way (bugs of the TS version)
+
+- `POST /api/admin/users/roles/:id` had no authentication at all; `GET /api/admin/users` had inverted permission logic
+- Search input went unescaped into `to_tsquery` (syntax errors on `&`, `:` …)
+- Single post endpoint ignored draft visibility
+- Usernames: digits were rejected although the message allows them, only the first space became a dot
 
 ## URL compatibility
 

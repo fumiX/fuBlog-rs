@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ layout.t("app.base.login") }} – {{ layout.t("posts.blogTitle") }}{% endblock %}
+
+{% block content %}
+<div class="container" id="login">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card mb-4 box-shadow">
+        <div class="card-body">
+          <h1 class="display-6 mb-4">{{ layout.t("app.base.login") }}</h1>
+          {% if let Some(error) = error %}
+          <div class="alert alert-danger">{{ error }}</div>
+          {% endif %}
+          {% if providers.is_empty() %}
+          <p>{{ layout.t("login.noProviders") }}</p>
+          {% else %}
+          <p>{{ layout.t("login.chooseProvider") }}</p>
+          <div class="d-grid gap-2">
+            {% for provider in providers %}
+            <a class="btn btn-outline-primary" href="{{ provider.url }}">{{ provider.label }}</a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

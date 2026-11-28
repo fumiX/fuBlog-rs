@@ -93,7 +93,14 @@
           "delete_post": "Löschen"
         }
       }
-    }
+    },
+    "roles": {
+      "ADMIN": "Darf die Rollen aller Benutzer ändern und hat alle Rechte.",
+      "WRITER": "Darf Posts erstellen und die eigenen Posts bearbeiten.",
+      "EDITOR": "Darf alle Posts bearbeiten und löschen."
+    },
+    "save": "Speichern",
+    "error-own-admin-role": "Du kannst dir die ADMIN-Rolle nicht selbst entziehen."
   },
   "login": {
     "title": "Konto erstellen",
@@ -102,14 +109,25 @@
       "success": "Hallo {fullname} ! Du bist jetzt angemeldet."
     },
     "form": {
-      "label" : {
+      "label": {
         "id": "ID",
         "email": "E-mail",
         "username": "Benutzername",
         "fullname": "Dein Name"
       },
-      "username-requirements": "Der Benutzername muss zwischen {min} und {max} Zeichen lang sein (ist {length} Zeichen lang) und darf nur aus den Buchstaben a-z/A-Z, den Zahlen 0-9 und den Zeichen ._- bestehen."
+      "username-requirements": "Der Benutzername muss zwischen {min} und {max} Zeichen lang sein (ist {length} Zeichen lang) und darf nur aus den Buchstaben a-z/A-Z, den Zahlen 0-9 und den Zeichen ._- bestehen.",
+      "username-taken": "Dieser Benutzername ist leider schon vergeben.",
+      "username-available": "Der Benutzername ist verfügbar.",
+      "submit": "Konto erstellen"
     },
-    "user_not_found": "Benutzer nicht gefunden."
+    "user_not_found": "Benutzer nicht gefunden.",
+    "chooseProvider": "Wähle aus, wie du dich anmelden möchtest:",
+    "noProviders": "Es ist kein Anmeldedienst konfiguriert.",
+    "logout": "Abmelden",
+    "error": "Die Anmeldung ist fehlgeschlagen",
+    "error-state": "Die Anmeldung ist abgelaufen oder ungültig. Bitte versuche es noch einmal.",
+    "error-no-email": "Der Anmeldedienst hat keine E-Mail-Adresse übermittelt.",
+    "error-email-exists": "Es gibt bereits ein Konto mit dieser E-Mail-Adresse.",
+    "account-disabled": "Dieses Konto ist deaktiviert."
   }
 }

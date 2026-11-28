@@ -16,6 +16,14 @@ pub enum UserRole {
 }
 
 impl UserRole {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            UserRole::Admin => "ADMIN",
+            UserRole::Writer => "WRITER",
+            UserRole::Editor => "EDITOR",
+        }
+    }
+
     pub const ALL: [UserRole; 3] = [UserRole::Admin, UserRole::Writer, UserRole::Editor];
 
     pub fn permissions(self) -> Permissions {

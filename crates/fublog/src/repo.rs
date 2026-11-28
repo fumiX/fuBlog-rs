@@ -3,7 +3,11 @@
 use sqlx::{AssertSqlSafe, PgPool};
 use time::PrimitiveDateTime;
 
-use crate::model::{LoggedInUser, Post, PostSummary, SearchOperator};
+use crate::{
+    auth::USER_COLUMNS,
+    model::{LoggedInUser, Post, PostSummary, SearchOperator, User, UserRole},
+    oauth::OAuthType,
+};
 
 /// Columns selected for a [`PostSummary`]; expects `post p` joined with
 /// `"user" cu` (creator) and `"user" uu` (last editor).
@@ -197,6 +201,107 @@ pub async fn find_files_by_prefix(pool: &PgPool, prefix: &str) -> sqlx::Result<V
 
 pub async fn file_data(pool: &PgPool, sha256: &str) -> sqlx::Result<Option<(String, Vec<u8>)>> {
     sqlx::query_as("SELECT mime_type, binary_data FROM file WHERE sha256 = $1").bind(sha256).fetch_optional(pool).await
+}
+
+pub async fn find_user_by_oauth_account(
+    pool: &PgPool,
+    kind: OAuthType,
+    domain: &str,
+    oauth_id: &str,
+) -> sqlx::Result<Option<User>> {
+    sqlx::query_as(sql(format!(
+        "SELECT {USER_COLUMNS} FROM oauth_account o JOIN \"user\" u ON u.id = o.user_id
+         WHERE o.type = $1 AND o.domain = $2 AND o.oauth_id = $3"
+    )))
+    .bind(kind)
+    .bind(domain)
+    .bind(oauth_id)
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn username_taken(pool: &PgPool, username: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM \"user\" WHERE lower(username) = lower($1))")
+        .bind(username)
+        .fetch_one(pool)
+        .await
+}
+
+pub async fn email_taken(pool: &PgPool, email: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM \"user\" WHERE lower(email) = lower($1))")
+        .bind(email)
+        .fetch_one(pool)
+        .await
+}
+
+pub struct NewUser<'a> {
+    pub username: &'a str,
+    pub full_name: &'a str,
+    pub email: &'a str,
+    pub profile_picture_url: Option<&'a str>,
+    pub kind: OAuthType,
+    pub domain: &'a str,
+    pub oauth_id: &'a str,
+    /// Make the user an admin if there are no other users yet.
+    pub admin_if_first: bool,
+}
+
+/// Creates a user together with its OAuth account. Returns the new user's id.
+pub async fn create_user(pool: &PgPool, new: NewUser<'_>) -> sqlx::Result<i64> {
+    let mut tx = pool.begin().await?;
+    // Serializes registrations, so only the very first user can become admin.
+    sqlx::query("LOCK TABLE \"user\" IN SHARE ROW EXCLUSIVE MODE").execute(&mut *tx).await?;
+    let user_count: i64 = sqlx::query_scalar("SELECT count(*) FROM \"user\"").fetch_one(&mut *tx).await?;
+    let roles: Vec<UserRole> = if new.admin_if_first && user_count == 0 { vec![UserRole::Admin] } else { vec![] };
+    let user_id: i64 = sqlx::query_scalar(
+        "INSERT INTO \"user\" (username, full_name, email, roles, profile_picture_url, is_active)
+         VALUES ($1, $2, $3, $4, $5, TRUE) RETURNING id",
+    )
+    .bind(new.username)
+    .bind(new.full_name)
+    .bind(new.email)
+    .bind(&roles)
+    .bind(new.profile_picture_url)
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query("INSERT INTO oauth_account (oauth_id, user_id, type, domain) VALUES ($1, $2, $3, $4)")
+        .bind(new.oauth_id)
+        .bind(user_id)
+        .bind(new.kind)
+        .bind(new.domain)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(user_id)
+}
+
+#[derive(Debug, sqlx::FromRow)]
+pub struct UserWithProviders {
+    #[sqlx(flatten)]
+    pub user: User,
+    /// `TYPE/domain` of all linked OAuth accounts
+    pub providers: Vec<String>,
+}
+
+const USER_WITH_PROVIDERS: &str = "array(SELECT o.type::text || '/' || o.domain FROM oauth_account o
+                                         WHERE o.user_id = u.id ORDER BY 1) AS providers";
+
+pub async fn list_users(pool: &PgPool) -> sqlx::Result<Vec<UserWithProviders>> {
+    sqlx::query_as(sql(format!("SELECT {USER_COLUMNS}, {USER_WITH_PROVIDERS} FROM \"user\" u ORDER BY u.id")))
+        .fetch_all(pool)
+        .await
+}
+
+pub async fn get_user(pool: &PgPool, id: i64) -> sqlx::Result<Option<UserWithProviders>> {
+    sqlx::query_as(sql(format!("SELECT {USER_COLUMNS}, {USER_WITH_PROVIDERS} FROM \"user\" u WHERE u.id = $1")))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+}
+
+pub async fn set_user_roles(pool: &PgPool, id: i64, roles: &[UserRole]) -> sqlx::Result<bool> {
+    let result = sqlx::query("UPDATE \"user\" SET roles = $2 WHERE id = $1").bind(id).bind(roles).execute(pool).await?;
+    Ok(result.rows_affected() > 0)
 }
 
 #[cfg(test)]

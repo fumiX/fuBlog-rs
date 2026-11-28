@@ -1,0 +1,38 @@
+<tr id="user-{{ row.user.user.id }}">
+  <th scope="row" class="fw-normal">
+    <div class="d-flex flex-row align-items-center">
+      <span class="avatar">
+        {% if let Some(picture) = row.user.user.profile_picture_url %}<img src="{{ picture }}" alt="">{% endif %}
+      </span>
+      <div class="d-flex flex-column ps-2 align-items-start">
+        <strong>@{{ row.user.user.username }}</strong>
+        {% if let Some(name) = row.user.user.full_name %}<span>{{ name }}</span>{% endif %}
+        <code>{{ row.user.user.email }}</code>
+      </div>
+    </div>
+  </th>
+  <td>
+    {% for provider in row.user.providers %}
+    <span class="badge rounded-pill text-bg-info">{{ provider }}</span>
+    {% endfor %}
+  </td>
+  <td class="text-start">
+    <form method="post" action="/administration/users/{{ row.user.user.id }}/roles"
+          data-on:change="@post('/administration/users/{{ row.user.user.id }}/roles', {contentType: 'form'})">
+      {% for role in row.all_roles() %}
+      <div class="form-check" title="{{ row.role_description(role) }}">
+        <input class="form-check-input" type="checkbox" name="roles" value="{{ role.as_str() }}"
+               id="role-{{ row.user.user.id }}-{{ role.as_str() }}"{% if row.has_role(role) %} checked{% endif %}>
+        <label class="form-check-label" for="role-{{ row.user.user.id }}-{{ role.as_str() }}">{{ role.as_str() }}</label>
+      </div>
+      {% endfor %}
+      <noscript><button class="btn btn-sm btn-outline-primary mt-1" type="submit">{{ row.locale.t("admin.save") }}</button></noscript>
+    </form>
+    {% if let Some(error) = row.error %}
+    <div class="text-danger small mt-1">{{ error }}</div>
+    {% endif %}
+  </td>
+  {% for flag in row.permission_flags() %}
+  <td class="fs-5">{% if flag %}<span class="text-success">✔</span>{% else %}<span class="text-secondary">✘</span>{% endif %}</td>
+  {% endfor %}
+</tr>

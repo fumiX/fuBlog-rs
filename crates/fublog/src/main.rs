@@ -6,8 +6,10 @@ mod error;
 mod i18n;
 mod layout;
 mod model;
+mod oauth;
 mod repo;
 mod routes;
+mod session;
 mod state;
 mod util;
 
@@ -24,11 +26,18 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,fublog=debug".into()))
         .init();
 
-    let config = Arc::new(Config::from_env());
+    let config = Arc::new(Config::from_env()?);
     tracing::info!(mode = config.run_mode(), version = ?config.app_version, "Starting fuBlog");
 
     let db = db::connect(&config.database_url).await?;
-    let state = AppState { db, config: config.clone() };
+    session::spawn_cleanup(db.clone());
+    let providers = Arc::new(oauth::Providers::new(config.oauth_providers.clone(), &config.oauth_redirect_uri)?);
+    let http = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::limited(3))
+        .timeout(std::time::Duration::from_secs(15))
+        .user_agent(concat!("fuBlog/", env!("CARGO_PKG_VERSION")))
+        .build()?;
+    let state = AppState { db, config: config.clone(), providers, http };
 
     let app = routes::router(state).layer(CompressionLayer::new()).layer(TraceLayer::new_for_http());
 

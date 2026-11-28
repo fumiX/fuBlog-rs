@@ -90,7 +90,14 @@
           "delete_post": "Delete"
         }
       }
-    }
+    },
+    "roles": {
+      "ADMIN": "Can change roles of all users, has all permissions.",
+      "WRITER": "Can create posts and edit their own posts.",
+      "EDITOR": "Can edit and delete any post."
+    },
+    "save": "Save",
+    "error-own-admin-role": "You cannot remove the ADMIN role from yourself."
   },
   "login": {
     "title": "Create Account",
@@ -105,8 +112,19 @@
         "username": "Username",
         "fullname": "Your name"
       },
-      "username-requirements": "The username must be between 3 and 32 characters long and can only consist of letters a-z/A-Z, digits 0-9 and characters ._-"
+      "username-requirements": "The username must be between {min} and {max} characters long (is {length} characters long) and can only consist of letters a-z/A-Z, digits 0-9 and characters ._-",
+      "username-taken": "This username is already taken.",
+      "username-available": "The username is available.",
+      "submit": "Create account"
     },
-    "user_not_found": "User not found."
+    "user_not_found": "User not found.",
+    "chooseProvider": "Choose how you want to log in:",
+    "noProviders": "No login provider is configured.",
+    "logout": "Logout",
+    "error": "Login failed",
+    "error-state": "The login has expired or is invalid. Please try again.",
+    "error-no-email": "The login provider did not send an email address.",
+    "error-email-exists": "There already is an account with this email address.",
+    "account-disabled": "This account is deactivated."
   }
 }

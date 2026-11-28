@@ -49,9 +49,15 @@
             <li class="nav-item"><a href="{{ site.url }}" class="nav-link">{{ site.label }}</a></li>
             {% endif %}
           </ul>
-          <div class="username">
+          <div class="username d-flex align-items-center">
             {% if let Some(user) = layout.user %}
-              {{ user.user.full_name.as_deref().unwrap_or(user.user.username.as_str()) }}
+              <span class="avatar">
+                {% if let Some(picture) = user.user.profile_picture_url %}<img src="{{ picture }}" alt="">{% endif %}
+              </span>
+              <span>{{ user.user.full_name.as_deref().unwrap_or(user.user.username.as_str()) }}</span>
+              <form method="post" action="/logout" class="d-inline">
+                <button type="submit" class="btn btn-link text-light" title="{{ layout.t("login.logout") }}">⏻</button>
+              </form>
             {% else %}
               <a class="btn btn-sm btn-outline-light" href="/login">{{ layout.t("app.base.login") }}</a>
             {% endif %}

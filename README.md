@@ -12,8 +12,14 @@ Requirements: Rust (edition 2024), Docker with the Compose plugin.
 ```bash
 docker compose up -d                       # Postgres on :5020, mailhog on :5040/:5041
 NODE_ENV=development cargo run -p fublog   # http://localhost:5000
-cargo test
+cargo run -p fublog-portal                 # fake OAuth login on http://localhost:5030 (dev only)
+cargo test --workspace
 ```
+
+In development mode a `FAKE` login provider pointing to the portal is configured automatically.
+The portal lets you log in as any existing `FAKE` account or as a new user.
+To make yourself admin, either set `OAUTH_ADMIN_*` (see below) before the first registration, or run
+`UPDATE "user" SET roles = '{ADMIN}' WHERE username = '…'` in the dev database.
 
 All assets (compiled SCSS, datastar, Bootstrap JS, images, fonts) are embedded into the binary.
 The SCSS theme in `crates/fublog/scss` is compiled with [grass](https://github.com/connorskees/grass)
@@ -32,6 +38,9 @@ Environment variables, same names as in the TypeScript version:
 | `APP_IMPRINT_LABEL` / `APP_IMPRINT_URL` | imprint link in the footer |
 | `APP_MAIN_WEBSITE_LABEL` / `APP_MAIN_WEBSITE_URL` | extra link in the navbar |
 | `APP_GITHUB_REPOSITORY_SLUG` | e.g. `fumiX/fuBlog`, shows the GitHub link in the footer |
+| `OAUTH_<TYPE>[_<N>]_CLIENT_ID` / `_CLIENT_SECRET` / `_ISSUER` | login providers, `TYPE` is `GOOGLE`, `GITLAB` or `FAKE` (dev only); `ISSUER` is the provider's domain, defaults to `accounts.google.com` / `gitlab.com` / `localhost:5030` |
+| `OAUTH_REDIRECT_URI` | `$CLIENT_BASE_URL/login` (register this URL at the provider) |
+| `OAUTH_ADMIN_EMAIL` / `OAUTH_ADMIN_ISSUER` / `OAUTH_ADMIN_TYPE` | set all three to make the first registering user with this login an ADMIN |
 | `RUST_LOG` | log filter, default `info,fublog=debug` |
 
 ## Switching an existing installation over
@@ -40,3 +49,7 @@ Point the Rust version at the existing database. On startup it detects the TypeO
 table. If the last TypeORM migration (`SnakeCaseMigration1682586239582`) is present, the baseline
 migration is marked as applied and nothing gets executed. Older databases are refused: upgrade them
 with the TypeScript version first.
+
+The later migrations only *add* things (e.g. the `session` table), so the TypeScript version keeps
+working on the same database. Users have to log in again after the switch, because the TS version
+kept its login tokens in the browser.

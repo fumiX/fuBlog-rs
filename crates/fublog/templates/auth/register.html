@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ layout.t("login.title") }} – {{ layout.t("posts.blogTitle") }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card mb-4 box-shadow">
+        <div class="card-body">
+          <h2 class="display-6">{{ layout.t("login.title") }}</h2>
+          <div style="white-space: pre-line; margin-bottom: 1rem">{{ layout.t("login.description") }}</div>
+          {% if let Some(error) = error %}
+          <div class="alert alert-danger">{{ error }}</div>
+          {% endif %}
+          {% if let Some(picture) = registration.picture_url %}
+          <img src="{{ picture }}" alt="" class="img-thumbnail m-2" style="max-width: 8rem" referrerpolicy="no-referrer">
+          {% endif %}
+          <form method="post" action="/login/register"
+                data-signals="{username: {{ username_json() }}, usernameOk: true}">
+            <div class="form-floating mb-3">
+              <input class="form-control" id="oauthId" value="{{ registration.oauth_id }}" readonly disabled>
+              <label for="oauthId">{{ layout.t("login.form.label.id") }} *</label>
+            </div>
+            <div class="form-floating mb-3">
+              <input class="form-control" id="email" value="{{ registration.email }}" readonly disabled>
+              <label for="email">{{ layout.t("login.form.label.email") }} *</label>
+            </div>
+            <div class="form-floating mb-1">
+              <input class="form-control" id="username" name="username" value="{{ username }}"
+                     required minlength="3" maxlength="32" pattern="[a-zA-Z0-9._\-]+" autocomplete="username"
+                     data-bind:username
+                     data-on:input__debounce.300ms="@get('/login/register/username')">
+              <label for="username">{{ layout.t("login.form.label.username") }} *</label>
+            </div>
+            <div id="username-feedback" class="form-text mb-3"></div>
+            <div class="form-floating mb-3">
+              <input class="form-control" id="fullName" name="full_name" value="{{ full_name }}" autocomplete="name">
+              <label for="fullName">{{ layout.t("login.form.label.fullname") }}</label>
+            </div>
+            <button class="btn btn-primary float-end" type="submit" data-attr:disabled="!$usernameOk">
+              {{ layout.t("login.form.submit") }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

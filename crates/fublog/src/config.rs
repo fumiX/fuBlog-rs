@@ -5,7 +5,10 @@
 
 use std::env;
 
-use crate::util::urlencode;
+use crate::{
+    oauth::{self, AdminLogin, ProviderConfig},
+    util::urlencode,
+};
 
 #[derive(Clone, Debug)]
 pub struct Hyperlink {
@@ -24,10 +27,14 @@ pub struct Config {
     pub imprint: Option<Hyperlink>,
     pub main_website: Option<Hyperlink>,
     pub github_repository_slug: Option<String>,
+    /// Callback URL registered at the OAuth providers (same default as the TS version).
+    pub oauth_redirect_uri: String,
+    pub oauth_providers: Vec<ProviderConfig>,
+    pub admin_login: Option<AdminLogin>,
 }
 
 impl Config {
-    pub fn from_env() -> Self {
+    pub fn from_env() -> anyhow::Result<Self> {
         let is_production = env::var("NODE_ENV").or_else(|_| env::var("APP_ENV")).as_deref() != Ok("development");
         let port = number_or("SERVER_PORT", 5000);
         let base_url = non_blank("CLIENT_BASE_URL").unwrap_or_else(|| format!("http://localhost:{port}"));
@@ -41,16 +48,29 @@ impl Config {
             format!("postgres://{}:{}@{host}:{db_port}/{}", urlencode(&user), urlencode(&password), urlencode(&name))
         });
 
-        Self {
+        let base_url = base_url.trim_end_matches('/').to_string();
+        Ok(Self {
+            oauth_redirect_uri: non_blank("OAUTH_REDIRECT_URI").unwrap_or_else(|| format!("{base_url}/login")),
+            oauth_providers: oauth::providers_from_env(env::vars(), is_production),
+            admin_login: oauth::admin_login_from_env(
+                non_blank("OAUTH_ADMIN_EMAIL"),
+                non_blank("OAUTH_ADMIN_ISSUER"),
+                non_blank("OAUTH_ADMIN_TYPE"),
+            )?,
             is_production,
             port,
-            base_url: base_url.trim_end_matches('/').to_string(),
+            base_url,
             database_url,
             app_version: non_blank("APP_VERSION").or_else(|| option_env!("FUBLOG_GIT_VERSION").map(str::to_string)),
             imprint: hyperlink("APP_IMPRINT_LABEL", "APP_IMPRINT_URL"),
             main_website: hyperlink("APP_MAIN_WEBSITE_LABEL", "APP_MAIN_WEBSITE_URL"),
             github_repository_slug: non_blank("APP_GITHUB_REPOSITORY_SLUG"),
-        }
+        })
+    }
+
+    /// Cookies get the `Secure` flag when the blog is published via HTTPS.
+    pub fn secure_cookies(&self) -> bool {
+        self.base_url.starts_with("https://")
     }
 
     pub fn run_mode(&self) -> &'static str {
