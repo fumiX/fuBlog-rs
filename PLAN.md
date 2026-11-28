@@ -51,7 +51,10 @@ on the **existing Postgres schema**.
 - [x] Markdown pipeline (`markdown.rs`): comrak (GFM), syntect highlighting emitting highlight.js class names (one stylesheet — the TS gradient themes — for old and new posts), Kroki diagrams (cached, embedded as SVG `<img>` so diagram SVGs can't run scripts; `KROKI_URL` configurable), image attribute syntax, `audio:` images, ammonia sanitizing (iframes allowed, inline styles limited to width/height/max-*)
 
 ### Phase 4 — Extras ✅
-- [x] OpenAI (`openai.rs`, plain reqwest): summary, keywords and image prompts as cards in the editor (accept description, add tags, generate key visual → stored as attachment and inserted at the top); models configurable, defaults `gpt-5-mini` / `gpt-image-1`
+- [x] AI in the editor (`ai_client.rs`, plain reqwest): summary, keywords and image prompts as cards (accept description, add tags, generate key visual → stored as attachment and inserted at the top)
+  - Mistral (default provider): chat completions with JSON mode; images via a conversation with the built-in `image_generation` tool (FLUX). Verified with the real API (2026-11-28): the image comes as signed blob-storage URL in the tool execution result (`info.result.url`, valid 1 h), not as `tool_file` as in Mistral's docs — both are supported. Agents are not used (deprecated, and not available for the fumiX organization)
+  - OpenAI: models configurable, defaults `gpt-5-mini` / `gpt-image-1`
+  - OpenAI only tested against a local mock
 - [x] SMTP notification to all active admins on registration (`lettre`, same `EMAIL_SMTP_*` variables; STARTTLS optional outside production), connection check at startup
 - [x] GitHub sharepic proxy `/api/utility/github-sharepic`, cached per hour with ETag, failed downloads retried at most once a minute
 - [x] i18n (de/en from the existing JSON files): `Accept-Language`, plus a language switcher in the navbar (cookie `lang`) — the TS version had the language fixed at build time

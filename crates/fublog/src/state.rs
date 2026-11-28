@@ -3,7 +3,8 @@ use std::sync::Arc;
 use sqlx::PgPool;
 
 use crate::{
-    config::Config, email::Mailer, markdown::MarkdownRenderer, oauth::Providers, openai::OpenAi, routes::SharepicCache,
+    ai_client::AiClient, config::Config, email::Mailer, markdown::MarkdownRenderer, oauth::Providers,
+    routes::SharepicCache,
 };
 
 #[derive(Clone)]
@@ -16,7 +17,7 @@ pub struct AppState {
     pub markdown: Arc<MarkdownRenderer>,
     /// `None` if no SMTP server is configured
     pub mailer: Option<Arc<Mailer>>,
-    /// `None` if no OpenAI API key is configured
-    pub openai: Option<Arc<OpenAi>>,
+    /// `None` if no AI provider is configured
+    pub ai: Option<Arc<AiClient>>,
     pub sharepic: Arc<tokio::sync::Mutex<SharepicCache>>,
 }

@@ -45,8 +45,11 @@ Environment variables, same names as in the TypeScript version:
 | `EMAIL_SMTP_HOST` / `EMAIL_SMTP_FROM` | SMTP server and sender for the notification about new users (both needed, otherwise no emails) |
 | `EMAIL_SMTP_SECURITY` / `EMAIL_SMTP_PORT` | `TLS` (default, port 465) or `STARTTLS` (port 587; required in production, optional in development, e.g. mailhog on port 5041) |
 | `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` | SMTP login |
-| `OPENAI_API_KEY` | enables AI summary, tags and key visuals in the editor |
+| `MISTRAL_API_KEY` | enables AI summary, tags and key visuals in the editor with Mistral (images by FLUX via the `image_generation` tool of the conversations API) |
+| `MISTRAL_MODEL` / `MISTRAL_IMAGE_MODEL` / `MISTRAL_BASE_URL` | `mistral-medium-latest` / `mistral-medium-latest` / `https://api.mistral.ai/v1` |
+| `OPENAI_API_KEY` | the same with OpenAI |
 | `OPENAI_MODEL` / `OPENAI_IMAGE_MODEL` / `OPENAI_BASE_URL` | `gpt-5-mini` / `gpt-image-1` / `https://api.openai.com/v1` (the TS version's `gpt-3.5-turbo` and DALL·E 2 are retired) |
+| `AI_PROVIDER` | `mistral` or `openai`, only needed if both keys are set (default: Mistral) |
 | `RUST_LOG` | log filter, default `info,fublog=debug` |
 
 ## Switching an existing installation over

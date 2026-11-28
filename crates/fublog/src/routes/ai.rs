@@ -1,4 +1,4 @@
-//! OpenAI features of the post editor: summary with keywords and image prompts, generated key visuals.
+//! AI features of the post editor: summary with keywords and image prompts, generated key visuals.
 
 use askama::Template;
 use axum::{
@@ -16,10 +16,10 @@ use super::{
     render, sse,
 };
 use crate::{
+    ai_client::{AiClient, AiSummary},
     auth::RequireUser,
     error::{AppError, AppResult},
     i18n::Locale,
-    openai::AiSummary,
     repo::{self, Attachment},
     state::AppState,
     util::urlencode,
@@ -36,8 +36,8 @@ pub fn router() -> Router<AppState> {
         .route("/posts/editor/keyvisual", post(use_keyvisual))
 }
 
-fn openai(state: &AppState) -> AppResult<&crate::openai::OpenAi> {
-    state.openai.as_deref().ok_or(AppError::NotFound)
+fn ai(state: &AppState) -> AppResult<&AiClient> {
+    state.ai.as_deref().ok_or(AppError::NotFound)
 }
 
 /// Random id for the elements (and datastar signals) of one summary card.
@@ -85,11 +85,11 @@ async fn summarize(
     Form(form): Form<SummaryForm>,
 ) -> AppResult<Response> {
     require_author(&user)?;
-    let openai = openai(&state)?;
+    let ai = ai(&state)?;
     let result = if form.markdown.encode_utf16().count() < MIN_SUMMARY_LENGTH {
         Err(locale.t_with("ai.summary.hint", &[("count", &MIN_SUMMARY_LENGTH.to_string())]))
     } else {
-        openai.summarize(&form.markdown).await
+        ai.summarize(&form.markdown).await
     };
     let card = SummaryCard { locale, id: card_id(), result };
     Ok(sse([PatchElements::new(render(&card)?).selector("#ai-summaries").mode(ElementPatchMode::Prepend).into()]))
@@ -130,11 +130,11 @@ async fn generate_image(
     Query(query): Query<ImageQuery>,
 ) -> AppResult<Response> {
     require_author(&user)?;
-    let openai = openai(&state)?;
+    let ai = ai(&state)?;
     if !query.card.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(AppError::BadRequest("invalid card".into()));
     }
-    let result = match openai.generate_image(&query.prompt).await {
+    let result = match ai.generate_image(&query.prompt).await {
         Ok(bytes) => match detect_mime_type(&bytes) {
             Some(mime) if mime.starts_with("image/") => Ok(repo::store_file(&state.db, &bytes, mime).await?),
             _ => Err("The AI did not return a supported image".to_string()),

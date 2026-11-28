@@ -1,3 +1,4 @@
+mod ai_client;
 mod assets;
 mod auth;
 mod config;
@@ -10,7 +11,6 @@ mod layout;
 mod markdown;
 mod model;
 mod oauth;
-mod openai;
 mod repo;
 mod routes;
 mod session;
@@ -58,9 +58,15 @@ async fn main() -> anyhow::Result<()> {
             None
         }
     };
-    let openai = config.openai.clone().map(openai::OpenAi::new).transpose()?.map(Arc::new);
+    let ai = match &config.ai {
+        Some(ai) => {
+            tracing::info!("🤖 AI features enabled: {}", ai.describe());
+            Some(Arc::new(ai_client::AiClient::new(ai.clone())?))
+        }
+        None => None,
+    };
     let state =
-        AppState { db, config: config.clone(), providers, http, markdown, mailer, openai, sharepic: Arc::default() };
+        AppState { db, config: config.clone(), providers, http, markdown, mailer, ai, sharepic: Arc::default() };
 
     let app = routes::router(state).layer(CompressionLayer::new()).layer(TraceLayer::new_for_http());
 

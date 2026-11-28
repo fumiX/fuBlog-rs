@@ -277,7 +277,7 @@ async fn editor_page(state: &AppState, layout: Layout, post_id: Option<i64>, for
         markdown: form.markdown,
         attachments,
         errors: Vec::new(),
-        ai_enabled: state.openai.is_some(),
+        ai_enabled: state.ai.is_some(),
         post_id,
         layout,
     })
