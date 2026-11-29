@@ -1229,7 +1229,7 @@ dependencies = [
 
 [[package]]
 name = "fublog"
-version = "0.3.0"
+version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "ammonia",
@@ -1269,7 +1269,7 @@ dependencies = [
 
 [[package]]
 name = "fublog-cli"
-version = "0.3.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "fublog-portal"
-version = "0.3.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "askama",
