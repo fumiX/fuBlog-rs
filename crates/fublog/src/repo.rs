@@ -379,6 +379,38 @@ pub async fn suggest_tags(pool: &PgPool, input: &str, limit: i64) -> sqlx::Resul
     .await
 }
 
+/// Tags with their number of posts, most used first; with a search term only matching tags
+/// (prefix match, or similar names via `pg_trgm`), best matches first.
+pub async fn tags_with_counts(pool: &PgPool, search: Option<&str>, limit: i64) -> sqlx::Result<Vec<TagCount>> {
+    sqlx::query_as(
+        "SELECT t.name, count(pt.tag_id) AS count FROM tag t
+         LEFT JOIN post_tag pt ON pt.tag_id = t.id
+         WHERE $1::text IS NULL OR starts_with(lower(t.name), lower($1)) OR similarity(t.name, $1) > 0.3
+         GROUP BY t.id, t.name
+         ORDER BY coalesce(starts_with(lower(t.name), lower($1)), FALSE) DESC,
+                  coalesce(similarity(t.name, $1), 0) DESC, count(pt.tag_id) DESC, t.name
+         LIMIT $2",
+    )
+    .bind(search)
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+}
+
+#[derive(Debug, sqlx::FromRow)]
+pub struct FileInfo {
+    pub sha256: String,
+    pub mime_type: String,
+    pub size: i32,
+}
+
+pub async fn file_info(pool: &PgPool, sha256: &str) -> sqlx::Result<Option<FileInfo>> {
+    sqlx::query_as("SELECT sha256, mime_type, octet_length(binary_data) AS size FROM file WHERE sha256 = $1")
+        .bind(sha256)
+        .fetch_optional(pool)
+        .await
+}
+
 /// The content of a post as entered in the editor.
 pub struct PostInput<'a> {
     pub title: &'a str,
@@ -410,7 +442,10 @@ pub async fn save_post(pool: &PgPool, id: Option<i64>, user_id: i64, input: Post
             .await?
         }
         Some(id) => sqlx::query_scalar(
+            // Publishing a draft makes the publication date the post's date (on the right
+            // side of `SET`, `draft` is still the old value).
             "UPDATE post SET title = $2, description = $3, markdown = $4, sanitized_html = $5, draft = $6,
+                        created_at = CASE WHEN draft AND NOT $6 THEN now() AT TIME ZONE 'UTC' ELSE created_at END,
                         updated_at = now() AT TIME ZONE 'UTC', updated_by_id = $7
                  WHERE id = $1 RETURNING id",
         )

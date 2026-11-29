@@ -30,7 +30,7 @@ use crate::{
 };
 
 /// Maximum size of one upload request (all files together).
-const MAX_UPLOAD_BYTES: usize = 25 * 1024 * 1024;
+pub(super) const MAX_UPLOAD_BYTES: usize = 25 * 1024 * 1024;
 const MAX_TAG_LEN: usize = 64;
 const MAX_TAGS: usize = 30;
 const TAG_SUGGESTIONS: i64 = 5;
@@ -51,7 +51,7 @@ pub(super) fn require_author(user: &LoggedInUser) -> AppResult<()> {
     if user.permissions.can_create_post || user.permissions.can_edit_post { Ok(()) } else { Err(AppError::Forbidden) }
 }
 
-fn parse_id(id: &str) -> AppResult<i64> {
+pub(super) fn parse_id(id: &str) -> AppResult<i64> {
     id.parse().ok().filter(|id| *id > 0).ok_or(AppError::NotFound)
 }
 
@@ -101,7 +101,7 @@ impl PostForm {
 }
 
 /// Trims tags, removes empty ones and duplicates (case-insensitive), limits length and count.
-fn normalize_tags<'a>(tags: impl IntoIterator<Item = &'a String>) -> Vec<String> {
+pub(super) fn normalize_tags<'a>(tags: impl IntoIterator<Item = &'a String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for tag in tags {
         let tag: String = tag.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_TAG_LEN).collect();

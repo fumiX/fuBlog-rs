@@ -87,6 +87,49 @@ Environment variables, same names as in the TypeScript version:
 | `AI_PROVIDER` | `mistral` or `openai`, only needed if both keys are set (default: Mistral) |
 | `RUST_LOG` | log filter, default `info,fublog=debug` |
 
+## Writing posts from the command line
+
+`fublog-cli` keeps posts as local markdown files with TOML front matter and syncs them with the blog
+through its [JSON API](docs/API.md). Write in any editor (or let Claude Code write), keep the
+articles in git, and push drafts or publish from the terminal.
+
+```bash
+cargo install --path crates/fublog-cli
+```
+
+Create an access token on `<blog>/profile/tokens` (click your name in the navbar; only users who may
+write posts get one). Configure the blog and the token, e.g. in `~/.config/fublog/config.toml`:
+
+```toml
+url = "https://blog.example.com"
+token_command = "pass show fublog/token"   # or: token = "fublog_…"
+```
+
+`FUBLOG_URL` / `FUBLOG_TOKEN` override it; a `.fublog.toml` in the current directory or a parent
+(e.g. in the repository of the articles) does too.
+
+```text
+articles/2026-12-01-rust-rewrite/
+  index.md          +++ title, description, tags, draft +++ followed by markdown
+  keyvisual.png     referenced as ![Key visual](keyvisual.png)
+```
+
+| Command | |
+|---|---|
+| `fublog-cli check <file>` | front matter, local images and diagrams (rendered by the blog), without saving |
+| `fublog-cli push <file>` | uploads new images, saves the post (a draft unless `draft = false`), writes `id`/`synced_at` into the file |
+| `fublog-cli publish <file>` | the same, and publishes |
+| `fublog-cli pull <id>` | downloads a post with its attachments into `post-<id>/` |
+| `fublog-cli list`, `tags [term]`, `whoami` | |
+| `fublog-cli image "<prompt>" -o keyvisual` | generates an image with the blog's AI provider |
+
+Images are uploaded only when the blog doesn't have them yet (files are stored by SHA-256), and
+`push` refuses to overwrite a post that was changed in the web editor since the last push/pull.
+Publishing a draft sets the post's date to the publication date (also in the web editor).
+
+For writing with Claude Code, copy [`skills/blog-article`](skills/blog-article/SKILL.md) into
+`.claude/skills/` of the repository of the articles and adapt its style section and directory layout.
+
 ## Switching an existing installation over
 
 Point the Rust version at the existing database. On startup it detects the TypeORM `migrations`

@@ -147,5 +147,23 @@
     "error-no-email": "The login provider did not send an email address.",
     "error-email-exists": "There already is an account with this email address.",
     "account-disabled": "This account is deactivated."
+  },
+  "tokens": {
+    "title": "Access tokens",
+    "nav": "Access tokens for the API",
+    "description": "With an access token, programs such as the command line client fublog-cli can write posts via the API – with your permissions. Treat tokens like passwords.",
+    "name": "Name",
+    "name-placeholder": "e.g. laptop, fublog-cli",
+    "create": "Create token",
+    "created": "Created",
+    "last-used": "Last used",
+    "never": "never",
+    "revoke": "Revoke",
+    "revoke-confirm": "Revoke token “{name}”? Programs using it will lose access.",
+    "none": "You don't have any access tokens yet.",
+    "new-token": "New token “{name}”. Copy it now, it is only shown this once:",
+    "copy": "Copy",
+    "error-name": "Please enter a name of at most {max} characters.",
+    "error-limit": "You already have {max} tokens. Revoke one of them first."
   }
 }

@@ -8,7 +8,7 @@ on the **existing Postgres schema**.
 
 | Topic | Decision |
 |---|---|
-| Location | Separate repo `fublog-rs/fublog`; the TS repo stays as reference until parity |
+| Location | Separate repo [fuBlog-rs](https://github.com/fumiX/fuBlog-rs); the TS repo is obsolete since the switchover (2026-11-28) |
 | Database | Keep the existing schema. Fresh DBs get `0001_baseline.sql`; an existing TypeORM-managed DB is detected (last TypeORM migration `SnakeCaseMigration1682586239582`) and the baseline is marked as applied without running |
 | Data access | `sqlx` with runtime-checked queries (no `DATABASE_URL` needed at build time) |
 | Templating | askama (compile-time checked Jinja-like templates in `templates/`) |
@@ -62,7 +62,7 @@ on the **existing Postgres schema**.
 - [x] Split-flap display on error pages (custom element `static/js/split-flap.js`)
 - [x] Font Awesome Free icons (same icons as the Vue client) inlined as SVG (`icons/`, `icons.rs`)
 
-### Phase 5 — Cutover
+### Phase 5 — Cutover ✅
 - [x] Dockerfile (multi-stage with cargo-chef, debian slim runtime, non-root, health check via `fublog --health-check`), `/health` endpoint, compose example in `docker/compose/`
 - [x] Verify against a copy of the production DB (dump of 2026-11-28, Postgres 15.1, 14 TypeORM migrations):
   adoption + migrations 0002/0003 run (0003 replaced the TypeORM-named FKs), all 9 posts and 29 files served,
@@ -73,7 +73,22 @@ on the **existing Postgres schema**.
   the OIDC `sub`, as used by the Rust login. Not testable locally: a real GitLab login (needs the client secret)
 - [x] Integration tests for routes (`sqlx::test`, fresh DB per test): reading, drafts, search, files, share image, languages, editor incl. permissions, CSRF, user administration, migrations/TypeORM adoption
 - [x] CI (GitHub Actions: fmt, clippy `-D warnings`, tests with Postgres service; publishes `<repo>-app` and `<repo>-postgres` images to GHCR on `main`/tags)
-- [ ] Deployment to the Hetzner server
+- [x] Deployment to the Hetzner server (2026-11-28, stock `postgres:18` with `default_text_search_config=pg_catalog.german`); production runs the Rust version only
+
+### Phase 6 — Writing from outside the browser ✅
+Goal: write articles locally (editor, Claude Code) and publish them from the terminal.
+- [x] Personal access tokens (`api_token`, migration `0004`): created/revoked on `/profile/tokens`, shown once, only the SHA-256 is stored, `last_used_at`; accepted as `Authorization: Bearer` for `/api/…` only
+- [x] JSON API `/api/v1` ([docs/API.md](docs/API.md)): posts (list, get, create, replace), file upload/lookup by hash, render check (diagram errors, unknown file hashes), tags with counts, AI image generation
+- [x] Publishing a draft sets the post's date to the publication date (API and web editor)
+- [x] Kroki error messages without stack traces and repetitions
+- [x] `fublog-cli` (workspace crate): markdown files with TOML front matter, local images uploaded on push (only if missing), `check`/`push`/`publish`/`pull`/`list`/`tags`/`image`/`whoami`, refuses to overwrite posts changed in the web editor; config via env, `.fublog.toml` or `~/.config/fublog/config.toml` (`token_command` for `pass`)
+- [x] Claude Code skill [`skills/blog-article`](skills/blog-article/SKILL.md): idea → outline → draft → check → push → publish → LinkedIn text
+
+Later, if needed:
+- [ ] Scheduled publishing (`publish_at`), so prepared articles go online on a fixed weekday
+- [ ] Remote MCP server as thin layer over the API, for writing from claude.ai / mobile
+- [ ] Posting to LinkedIn automatically (needs a LinkedIn app with "Share on LinkedIn")
+- [ ] Release binaries of `fublog-cli` in CI
 
 ## Fixed along the way (bugs of the TS version)
 

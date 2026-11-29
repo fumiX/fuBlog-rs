@@ -1,9 +1,13 @@
-//! Authentication of the current request via the session cookie.
+//! Authentication of the current request via the session cookie, or an API token for the JSON API.
 
-use axum::{extract::FromRequestParts, http::request::Parts};
+use axum::{
+    extract::{FromRequestParts, OriginalUri},
+    http::{header, request::Parts},
+};
 use axum_extra::extract::CookieJar;
 
 use crate::{
+    api_token,
     model::{LoggedInUser, Permissions, User},
     session,
     state::AppState,
@@ -22,20 +26,39 @@ impl CurrentUser {
 /// Selects a [`User`] from table `"user" u`.
 pub const USER_COLUMNS: &str = "u.id, u.username, u.full_name, u.email, u.roles, u.profile_picture_url, u.is_active";
 
+/// The token of an `Authorization: Bearer <token>` header.
+fn bearer_token(parts: &Parts) -> Option<&str> {
+    let value = parts.headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.split_once(' ')?;
+    scheme.eq_ignore_ascii_case("bearer").then(|| token.trim())
+}
+
+/// Whether the request goes to `/api/…` (nested routers only see a part of the path in `parts.uri`).
+fn is_api_request(parts: &Parts) -> bool {
+    let uri = parts.extensions.get::<OriginalUri>().map(|u| &u.0).unwrap_or(&parts.uri);
+    uri.path().starts_with("/api/")
+}
+
 async fn load(state: &AppState, parts: &Parts) -> Option<LoggedInUser> {
-    let jar = CookieJar::from_headers(&parts.headers);
-    let token = session::token_from_cookies(&jar)?;
-    let result: sqlx::Result<Option<User>> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {USER_COLUMNS} FROM session s JOIN \"user\" u ON u.id = s.user_id
-         WHERE s.token_hash = $1 AND s.expires_at > now() AND u.is_active"
-    )))
-    .bind(session::token_hash(&token))
-    .fetch_optional(&state.db)
-    .await;
+    // API tokens are only accepted for the API (`/api/…`), never for the HTML pages.
+    let result: sqlx::Result<Option<User>> = match bearer_token(parts) {
+        Some(token) if is_api_request(parts) => api_token::authenticate(&state.db, token).await,
+        _ => {
+            let jar = CookieJar::from_headers(&parts.headers);
+            let token = session::token_from_cookies(&jar)?;
+            sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                "SELECT {USER_COLUMNS} FROM session s JOIN \"user\" u ON u.id = s.user_id
+                 WHERE s.token_hash = $1 AND s.expires_at > now() AND u.is_active"
+            )))
+            .bind(session::token_hash(&token))
+            .fetch_optional(&state.db)
+            .await
+        }
+    };
     match result {
         Ok(user) => user.map(|user| LoggedInUser { permissions: Permissions::for_roles(&user.roles), user }),
         Err(e) => {
-            tracing::error!("Failed to load session: {e}");
+            tracing::error!("Failed to authenticate request: {e}");
             None
         }
     }

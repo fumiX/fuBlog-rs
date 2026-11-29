@@ -54,7 +54,11 @@
               <span class="avatar">
                 {% if let Some(picture) = user.user.profile_picture_url %}<img src="{{ picture }}" alt="">{% endif %}
               </span>
+              {% if user.permissions.can_create_post || user.permissions.can_edit_post %}
+              <a href="/profile/tokens" class="text-light text-decoration-none" title="{{ layout.t("tokens.nav") }}">{{ user.user.full_name.as_deref().unwrap_or(user.user.username.as_str()) }}</a>
+              {% else %}
               <span>{{ user.user.full_name.as_deref().unwrap_or(user.user.username.as_str()) }}</span>
+              {% endif %}
               <form method="post" action="/logout" class="d-inline">
                 <button type="submit" class="btn btn-link text-light" title="{{ layout.t("login.logout") }}">{{ crate::icons::icon("right-from-bracket")|safe }}</button>
               </form>

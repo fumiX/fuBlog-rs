@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ layout.t("tokens.title") }} – {{ layout.t("posts.blogTitle") }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card mb-4 box-shadow">
+    <div class="card-body">
+      <h1 class="display-4 font-italic">{{ layout.t("tokens.title") }}</h1>
+      <p>{{ layout.t("tokens.description") }}</p>
+      <p class="small">API: <code>{{ base_url }}/api/v1</code></p>
+
+      {% if let Some((_, token)) = new_token %}
+      <div class="alert alert-success" role="alert" id="new-token">
+        <p>{{ new_token_text() }}</p>
+        <div class="input-group">
+          <input type="text" class="form-control font-monospace" value="{{ token }}" readonly aria-label="Token"
+                 onfocus="this.select()">
+          <button class="btn btn-outline-secondary" type="button" data-on:click="{{ copy_js() }}">
+            {{ crate::icons::icon("copy")|safe }} {{ layout.t("tokens.copy") }}
+          </button>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if let Some(error) = error %}
+      <div class="alert alert-danger" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/profile/tokens" class="row g-2 align-items-end mb-4">
+        <div class="col-sm-8 col-md-6">
+          <label for="token-name" class="form-label">{{ layout.t("tokens.name") }}</label>
+          <input type="text" class="form-control" id="token-name" name="name" maxlength="100" required
+                 placeholder="{{ layout.t("tokens.name-placeholder") }}">
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-primary">{{ crate::icons::icon("key")|safe }} {{ layout.t("tokens.create") }}</button>
+        </div>
+      </form>
+
+      {% if tokens.is_empty() %}
+      <p class="text-body-secondary">{{ layout.t("tokens.none") }}</p>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+          <tr>
+            <th scope="col">{{ layout.t("tokens.name") }}</th>
+            <th scope="col">{{ layout.t("tokens.created") }}</th>
+            <th scope="col">{{ layout.t("tokens.last-used") }}</th>
+            <th scope="col"></th>
+          </tr>
+          </thead>
+          <tbody>
+          {% for token in tokens %}
+          <tr>
+            <td>{{ token.name }}</td>
+            <td>{{ token.created }}</td>
+            <td>{% if let Some(used) = token.last_used %}{{ used }}{% else %}<span class="text-body-secondary">{{ layout.t("tokens.never") }}</span>{% endif %}</td>
+            <td class="text-end">
+              <form method="post" action="/profile/tokens/{{ token.id }}/delete" data-on:submit="{{ token.revoke_confirm_js }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">{{ crate::icons::icon("trash")|safe }} {{ layout.t("tokens.revoke") }}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

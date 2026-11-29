@@ -22,11 +22,13 @@ use crate::{
 
 mod admin;
 mod ai;
+mod api;
 mod auth;
 mod editor;
 mod files;
 mod language;
 mod posts;
+mod profile;
 mod utility;
 
 pub use utility::SharepicCache;
@@ -49,6 +51,8 @@ pub fn router(state: AppState) -> Router {
         .merge(files::router())
         .merge(auth::router())
         .merge(admin::router())
+        .merge(api::router())
+        .merge(profile::router())
         .merge(utility::router())
         .merge(language::router())
         .fallback(|| async { AppError::NotFound })

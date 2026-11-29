@@ -147,5 +147,23 @@
     "error-no-email": "Der Anmeldedienst hat keine E-Mail-Adresse übermittelt.",
     "error-email-exists": "Es gibt bereits ein Konto mit dieser E-Mail-Adresse.",
     "account-disabled": "Dieses Konto ist deaktiviert."
+  },
+  "tokens": {
+    "title": "Zugangstoken",
+    "nav": "Zugangstoken für die API",
+    "description": "Mit einem Zugangstoken können Programme wie der Kommandozeilen-Client fublog-cli Posts über die API schreiben – mit deinen Rechten. Behandle Tokens wie Passwörter.",
+    "name": "Name",
+    "name-placeholder": "z. B. Laptop, fublog-cli",
+    "create": "Token erstellen",
+    "created": "Erstellt",
+    "last-used": "Zuletzt benutzt",
+    "never": "nie",
+    "revoke": "Widerrufen",
+    "revoke-confirm": "Token „{name}“ widerrufen? Programme, die es benutzen, haben dann keinen Zugriff mehr.",
+    "none": "Du hast noch keine Zugangstoken.",
+    "new-token": "Neues Token „{name}“. Kopiere es jetzt, es wird nur dieses eine Mal angezeigt:",
+    "copy": "Kopieren",
+    "error-name": "Bitte gib einen Namen mit höchstens {max} Zeichen an.",
+    "error-limit": "Du hast bereits {max} Token. Widerrufe zuerst eines davon."
   }
 }

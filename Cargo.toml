@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/fublog", "crates/fublog-portal"]
+members = ["crates/fublog", "crates/fublog-cli", "crates/fublog-portal"]
 
 [workspace.package]
 version = "0.3.0"

@@ -70,52 +70,71 @@ struct Diagram {
     source: String,
 }
 
+/// Result of [`MarkdownRenderer::render_checked`].
+pub struct Rendered {
+    pub html: String,
+    pub diagram_errors: Vec<DiagramError>,
+}
+
+/// A diagram that Kroki could not render (it is shown as error message in the post).
+#[derive(Debug, serde::Serialize)]
+pub struct DiagramError {
+    /// Position of the diagram among the diagrams of the post (0-based)
+    pub index: usize,
+    pub kind: String,
+    pub message: String,
+}
+
 impl MarkdownRenderer {
     pub fn new(http: reqwest::Client, kroki_url: String) -> Self {
         MarkdownRenderer { http, kroki_url: kroki_url.trim_end_matches('/').to_string(), cache: Mutex::default() }
     }
 
     pub async fn render(&self, markdown: &str) -> String {
+        self.render_checked(markdown).await.html
+    }
+
+    /// Renders markdown and also reports the diagrams that could not be rendered.
+    pub async fn render_checked(&self, markdown: &str) -> Rendered {
         let placeholder = format!("fublog-diagram-{:016x}", rand::random::<u64>());
-        let (html, diagrams) = to_sanitized_html(markdown, &placeholder);
-        if diagrams.is_empty() {
-            return html;
-        }
+        let (mut html, diagrams) = to_sanitized_html(markdown, &placeholder);
         let rendered = futures::future::join_all(diagrams.iter().map(|d| self.diagram(d))).await;
-        let mut html = html;
-        for (i, diagram_html) in rendered.iter().enumerate() {
-            html = html.replace(&format!("<p>{placeholder}-{i}</p>"), diagram_html);
+        let mut diagram_errors = Vec::new();
+        for (i, (d, result)) in diagrams.iter().zip(rendered).enumerate() {
+            let diagram_html = match result {
+                Ok(html) => html,
+                Err(e) => {
+                    let message = e.to_string();
+                    let html = format!(r#"<pre class="diagram-error">{}</pre>"#, html_escape(&message));
+                    diagram_errors.push(DiagramError { index: i, kind: d.kind.clone(), message });
+                    html
+                }
+            };
+            html = html.replace(&format!("<p>{placeholder}-{i}</p>"), &diagram_html);
         }
-        html
+        Rendered { html, diagram_errors }
     }
 
     /// The diagram as `<img>` with an SVG data URL. Using an image (instead of inlining the SVG) means
     /// that scripts inside the SVG can never run, so the SVG does not need to be sanitized.
-    async fn diagram(&self, d: &Diagram) -> String {
+    async fn diagram(&self, d: &Diagram) -> anyhow::Result<String> {
         let key = (d.kind.clone(), d.source.clone());
         if let Some(html) = self.cache.lock().expect("cache lock").get(&key) {
-            return html.to_string();
+            return Ok(html.to_string());
         }
-        match self.fetch_svg(d).await {
-            Ok(svg) => {
-                let data = base64::engine::general_purpose::STANDARD.encode(svg);
-                let html: Arc<str> = format!(
-                    r#"<p><img class="diagram" src="data:image/svg+xml;base64,{data}" alt="{} diagram"></p>"#,
-                    html_escape(&d.kind)
-                )
-                .into();
-                let mut cache = self.cache.lock().expect("cache lock");
-                if cache.len() >= KROKI_CACHE_SIZE {
-                    cache.clear();
-                }
-                cache.insert(key, html.clone());
-                html.to_string()
-            }
-            Err(e) => {
-                tracing::warn!("Kroki diagram failed: {e}");
-                format!(r#"<pre class="diagram-error">{}</pre>"#, html_escape(&e.to_string()))
-            }
+        let svg = self.fetch_svg(d).await.inspect_err(|e| tracing::warn!("Kroki diagram failed: {e}"))?;
+        let data = base64::engine::general_purpose::STANDARD.encode(svg);
+        let html: Arc<str> = format!(
+            r#"<p><img class="diagram" src="data:image/svg+xml;base64,{data}" alt="{} diagram"></p>"#,
+            html_escape(&d.kind)
+        )
+        .into();
+        let mut cache = self.cache.lock().expect("cache lock");
+        if cache.len() >= KROKI_CACHE_SIZE {
+            cache.clear();
         }
+        cache.insert(key, html.clone());
+        Ok(html.to_string())
     }
 
     async fn fetch_svg(&self, d: &Diagram) -> anyhow::Result<Vec<u8>> {
@@ -124,11 +143,29 @@ impl MarkdownRenderer {
         let status = res.status();
         let body = res.bytes().await?;
         if !status.is_success() {
-            let message = String::from_utf8_lossy(&body[..body.len().min(2000)]).trim().to_string();
-            anyhow::bail!("Kroki: {status} {message}");
+            anyhow::bail!("Kroki: {status} {}", kroki_error_message(&String::from_utf8_lossy(&body)));
         }
         Ok(body.to_vec())
     }
+}
+
+/// The relevant part of a Kroki error: without JavaScript stack traces, and only once
+/// (Kroki repeats the message of the diagram tool).
+fn kroki_error_message(body: &str) -> String {
+    let mut lines: Vec<&str> = Vec::new();
+    for line in body.lines().map(str::trim_end) {
+        if line.trim_start().starts_with("at ") {
+            continue;
+        }
+        // the repetition starts one line earlier (its first line lacks the "Error 400: " prefix)
+        if lines.len() > 2 && line == lines[1] {
+            lines.pop();
+            break;
+        }
+        lines.push(line);
+    }
+    let message = lines.join("\n");
+    message.trim().chars().take(2000).collect()
 }
 
 /// deflate (zlib) + base64url, as expected by Kroki GET requests
@@ -200,16 +237,24 @@ fn to_sanitized_html(markdown: &str, placeholder: &str) -> (String, Vec<Diagram>
 
 /// The file hash of the first attached image in the text (e.g. the key visual), if any.
 pub fn first_image_hash(markdown: &str) -> Option<String> {
+    file_references(markdown).into_iter().find_map(|(hash, is_audio)| (!is_audio).then_some(hash))
+}
+
+/// All file hashes (prefixes) referenced by images and audio players, in order, with duplicates.
+/// The flag tells whether it is an audio player (`![audio:…](…)`).
+pub fn file_references(markdown: &str) -> Vec<(String, bool)> {
     let arena = Arena::new();
     let root = comrak::parse_document(&arena, markdown, &options());
-    root.descendants().find_map(|node| {
-        let NodeValue::Image(link) = &node.data().value else { return None };
-        let is_audio = node.first_child().is_some_and(|c| match &c.data().value {
-            NodeValue::Text(t) => t.starts_with("audio:"),
-            _ => false,
-        });
-        (is_file_hash(&link.url) && !is_audio).then(|| link.url.clone())
-    })
+    root.descendants()
+        .filter_map(|node| {
+            let NodeValue::Image(link) = &node.data().value else { return None };
+            let is_audio = node.first_child().is_some_and(|c| match &c.data().value {
+                NodeValue::Text(t) => t.starts_with("audio:"),
+                _ => false,
+            });
+            is_file_hash(&link.url).then(|| (link.url.clone(), is_audio))
+        })
+        .collect()
 }
 
 /// A file hash (prefix) as used for attachments: base64url, 10 to 43 characters.
@@ -539,6 +584,17 @@ mod tests {
             "Text ![x](https://e.com/a.png)\n\n![audio:Song](aaaaaaaaaaaa)\n\n![Bild](bbbbbbbbbbbb) ![c](cccccccccccc)";
         assert_eq!(first_image_hash(md).as_deref(), Some("bbbbbbbbbbbb"));
         assert_eq!(first_image_hash("no images"), None);
+    }
+
+    #[test]
+    fn kroki_errors_are_shortened() {
+        let body = "Error 400: SyntaxError: Parse error on line 1:\ngraph LR; x\n---^\nExpecting 'SEMI'\n\
+                    SyntaxError: Parse error on line 1:\ngraph LR; x\n---^\nExpecting 'SEMI'\n    at Worker._convert (worker.js:91:15)\n";
+        assert_eq!(
+            kroki_error_message(body),
+            "Error 400: SyntaxError: Parse error on line 1:\ngraph LR; x\n---^\nExpecting 'SEMI'"
+        );
+        assert_eq!(kroki_error_message("Error 400: unknown diagram type"), "Error 400: unknown diagram type");
     }
 
     #[test]

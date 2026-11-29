@@ -39,6 +39,10 @@ struct Response {
 }
 
 impl Response {
+    fn json(&self) -> serde_json::Value {
+        serde_json::from_str(&self.body).unwrap_or_else(|e| panic!("no JSON ({e}): {}", self.body))
+    }
+
     fn location(&self) -> &str {
         self.headers.get(header::LOCATION).and_then(|l| l.to_str().ok()).unwrap_or_default()
     }
@@ -128,6 +132,35 @@ impl TestApp {
 
     async fn post_form(&self, uri: &str, user: Option<&User>, form: &str) -> Response {
         self.request(Method::POST, uri, user, Some(form), &[]).await
+    }
+
+    /// Request to the JSON API with an access token; `body` is sent as JSON, `raw` as is.
+    async fn api(&self, method: Method, uri: &str, token: Option<&str>, body: Option<serde_json::Value>) -> Response {
+        let body = body.map(|b| ("application/json", b.to_string().into_bytes()));
+        self.api_raw(method, uri, token, body).await
+    }
+
+    async fn api_raw(&self, method: Method, uri: &str, token: Option<&str>, body: Option<(&str, Vec<u8>)>) -> Response {
+        let mut request = Request::builder().method(method).uri(uri);
+        if let Some(token) = token {
+            request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        let body = match body {
+            Some((content_type, bytes)) => {
+                request = request.header(header::CONTENT_TYPE, content_type);
+                Body::from(bytes)
+            }
+            None => Body::empty(),
+        };
+        let response = self.router.clone().oneshot(request.body(body).unwrap()).await.unwrap();
+        let status = response.status();
+        let headers = response.headers().clone();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        Response { status, headers, body: String::from_utf8_lossy(&bytes).into_owned() }
+    }
+
+    async fn api_token(&self, user: &User) -> String {
+        crate::api_token::create(&self.pool, user.id, "test").await.unwrap()
     }
 
     async fn count(&self, sql: &'static str, id: i64) -> i64 {
@@ -464,7 +497,7 @@ async fn adopts_database_of_typescript_version(pool: PgPool) {
         .unwrap();
 
     db::migrate(&pool).await.unwrap();
-    assert_eq!(applied_versions(&pool).await, vec![1, 2, 3]);
+    assert_eq!(applied_versions(&pool).await, vec![1, 2, 3, 4]);
     let exists: bool =
         sqlx::query_scalar("SELECT to_regclass('public.session') IS NOT NULL").fetch_one(&pool).await.unwrap();
     assert!(exists);
@@ -486,5 +519,247 @@ async fn refuses_outdated_typescript_database(pool: PgPool) {
 #[sqlx::test(migrations = false)]
 async fn migrates_empty_database(pool: PgPool) {
     db::migrate(&pool).await.unwrap();
-    assert_eq!(applied_versions(&pool).await, vec![1, 2, 3]);
+    assert_eq!(applied_versions(&pool).await, vec![1, 2, 3, 4]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// JSON API and access tokens
+
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\nimage data";
+
+#[sqlx::test(migrator = "crate::db::MIGRATOR")]
+async fn access_tokens(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let writer = app.user("writer", &[UserRole::Writer]).await;
+    let reader = app.user("reader", &[]).await;
+
+    // only authors get the token page
+    assert_eq!(app.get("/profile/tokens", Some(&reader)).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.get("/profile/tokens", Some(&writer)).await.status, StatusCode::OK);
+    let r = app.post_form("/profile/tokens", Some(&writer), "name=").await;
+    assert!(r.body.contains("alert-danger"));
+
+    // the new token is shown once, then only its name
+    let r = app.post_form("/profile/tokens", Some(&writer), "name=Laptop").await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.headers.get(header::CACHE_CONTROL).unwrap(), "no-store");
+    let start = r.body.find("value=\"fublog_").expect("token shown") + "value=\"".len();
+    let token = &r.body[start..start + crate::api_token::PREFIX.len() + 43];
+    let r = app.get("/profile/tokens", Some(&writer)).await;
+    assert!(r.body.contains("Laptop") && !r.body.contains(token));
+
+    // the token authenticates API requests, and records its use
+    let r = app.api(Method::GET, "/api/v1/me", Some(token), None).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.json()["username"], "writer");
+    assert_eq!(r.json()["permissions"]["can_create_post"], true);
+    assert_eq!(
+        app.count("SELECT count(*) FROM api_token WHERE user_id = $1 AND last_used_at IS NOT NULL", writer.id).await,
+        1
+    );
+
+    // …but not the HTML pages
+    let r = app.api(Method::GET, "/profile/tokens", Some(token), None).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+
+    // wrong tokens and missing tokens give JSON errors
+    for wrong in [None, Some("fublog_wrong"), Some("wrong")] {
+        let r = app.api(Method::GET, "/api/v1/me", wrong, None).await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+        assert!(r.json()["error"].is_string());
+    }
+    assert_eq!(app.api(Method::GET, "/api/v1/nothing", Some(token), None).await.json()["error"], "Not found");
+
+    // deactivated users can't use their tokens
+    repo::set_user_active(&app.pool, writer.id, false).await.unwrap();
+    assert_eq!(app.api(Method::GET, "/api/v1/me", Some(token), None).await.status, StatusCode::UNAUTHORIZED);
+    repo::set_user_active(&app.pool, writer.id, true).await.unwrap();
+    let writer = User {
+        id: writer.id,
+        token: session::create(&app.pool, Some(writer.id), &SessionData::default(), 3600).await.unwrap(),
+    };
+
+    // revoking: only own tokens
+    let id: i64 = sqlx::query_scalar("SELECT id FROM api_token WHERE user_id = $1")
+        .bind(writer.id)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    app.post_form(&format!("/profile/tokens/{id}/delete"), Some(&reader), "").await;
+    assert_eq!(app.api(Method::GET, "/api/v1/me", Some(token), None).await.status, StatusCode::OK);
+    let r = app.post_form(&format!("/profile/tokens/{id}/delete"), Some(&writer), "").await;
+    assert_eq!((r.status, r.location()), (StatusCode::SEE_OTHER, "/profile/tokens"));
+    assert_eq!(app.api(Method::GET, "/api/v1/me", Some(token), None).await.status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test(migrator = "crate::db::MIGRATOR")]
+async fn api_files_tags_and_render(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let writer = app.user("writer", &[UserRole::Writer]).await;
+    let reader = app.user("reader", &[]).await;
+    let token = app.api_token(&writer).await;
+    let reader_token = app.api_token(&reader).await;
+
+    // upload: type from the content, idempotent
+    let upload = |token: String, data: &'static [u8]| {
+        let app = &app;
+        async move {
+            app.api_raw(Method::POST, "/api/v1/files", Some(&token), Some(("application/octet-stream", data.to_vec())))
+                .await
+        }
+    };
+    let r = upload(token.clone(), PNG).await;
+    assert_eq!(r.status, StatusCode::CREATED);
+    assert_eq!(r.json()["mime_type"], "image/png");
+    let sha = r.json()["sha256"].as_str().unwrap().to_string();
+    assert_eq!(upload(token.clone(), PNG).await.json()["sha256"], sha.as_str());
+    assert_eq!(upload(token.clone(), b"<svg></svg>").await.status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert_eq!(upload(reader_token.clone(), PNG).await.status, StatusCode::FORBIDDEN);
+
+    let r = app.api(Method::GET, &format!("/api/v1/files/{sha}"), Some(&token), None).await;
+    assert_eq!((r.status, r.json()["size"].as_i64()), (StatusCode::OK, Some(PNG.len() as i64)));
+    let missing = "A".repeat(43);
+    assert_eq!(
+        app.api(Method::GET, &format!("/api/v1/files/{missing}"), Some(&token), None).await.status,
+        StatusCode::NOT_FOUND
+    );
+
+    // render: unknown files and failing diagrams are reported (Kroki is not reachable in tests)
+    let markdown = format!("![a]({sha})\n\n![b]({missing})\n\n```diagram-mermaid\ngraph TD; A-->B\n```\n");
+    let r = app
+        .api(
+            Method::POST,
+            "/api/v1/render",
+            Some(&token),
+            Some(serde_json::json!({"markdown": markdown, "html": true})),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let json = r.json();
+    assert_eq!(json["unknown_files"], serde_json::json!([missing]));
+    assert_eq!(json["diagram_errors"][0]["kind"], "mermaid");
+    assert!(json["html"].as_str().unwrap().contains(&format!("/api/file/{sha}")));
+    let r = app.api(Method::POST, "/api/v1/render", Some(&token), Some(serde_json::json!({"markdown": "ok"}))).await;
+    assert_eq!(r.body, "{}");
+
+    // tags with counts, search
+    app.post(&writer, "A", "a", false, &["Rust", "Web"]).await;
+    app.post(&writer, "B", "b", false, &["Rust"]).await;
+    let r = app.api(Method::GET, "/api/v1/tags", Some(&token), None).await;
+    assert_eq!(r.json(), serde_json::json!([{"name": "Rust", "count": 2}, {"name": "Web", "count": 1}]));
+    let r = app.api(Method::GET, "/api/v1/tags?q=we", Some(&token), None).await;
+    assert_eq!(r.json()[0]["name"], "Web");
+
+    // malformed JSON gives a JSON error; images need an AI provider
+    let r = app.api_raw(Method::POST, "/api/v1/render", Some(&token), Some(("application/json", b"{".to_vec()))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert!(r.json()["error"].is_string());
+    let r = app.api(Method::POST, "/api/v1/images", Some(&token), Some(serde_json::json!({"prompt": "x"}))).await;
+    assert_eq!(r.status, StatusCode::NOT_IMPLEMENTED);
+}
+
+#[sqlx::test(migrator = "crate::db::MIGRATOR")]
+async fn api_posts(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let writer = app.user("writer", &[UserRole::Writer]).await;
+    let other = app.user("other", &[UserRole::Writer]).await;
+    let reader = app.user("reader", &[]).await;
+    let (token, other_token, reader_token) =
+        (app.api_token(&writer).await, app.api_token(&other).await, app.api_token(&reader).await);
+    let sha = repo::store_file(&app.pool, PNG, "image/png").await.unwrap();
+
+    let post = serde_json::json!({
+        "title": "  Per API  ",
+        "description": "Kurz",
+        "markdown": format!("Hallo\r\n\r\n![Bild]({sha})"),
+        "tags": ["Rust", "rust", " Web "],
+        "attachments": [{"sha256": sha, "filename": "bild.png"}, {"sha256": sha, "filename": "doppelt.png"}],
+    });
+
+    // permissions and validation
+    assert_eq!(app.api(Method::POST, "/api/v1/posts", None, Some(post.clone())).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        app.api(Method::POST, "/api/v1/posts", Some(&reader_token), Some(post.clone())).await.status,
+        StatusCode::FORBIDDEN
+    );
+    let r = app
+        .api(Method::POST, "/api/v1/posts", Some(&token), Some(serde_json::json!({"title": " ", "markdown": ""})))
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(r.json()["details"].as_array().unwrap().len(), 2);
+    let r = app
+        .api(
+            Method::POST,
+            "/api/v1/posts",
+            Some(&token),
+            Some(serde_json::json!({"title": "x", "markdown": "y", "unknown": 1})),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "unknown fields are rejected: {}", r.body);
+
+    // create: a draft by default, normalized like in the editor
+    let r = app.api(Method::POST, "/api/v1/posts", Some(&token), Some(post.clone())).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let json = r.json();
+    let id = json["id"].as_i64().unwrap();
+    assert_eq!(json["title"], "Per API");
+    assert_eq!(json["draft"], true);
+    assert_eq!(json["tags"], serde_json::json!(["Rust", "Web"]));
+    assert_eq!(json["markdown"], format!("Hallo\n\n![Bild]({sha})"));
+    assert_eq!(json["attachments"].as_array().unwrap().len(), 1);
+    assert_eq!(json["url"], format!("http://localhost:5000/posts/post/{id}"));
+    assert!(json.get("warnings").is_none(), "{json}");
+    let html: String = sqlx::query_scalar("SELECT sanitized_html FROM post WHERE id = $1")
+        .bind(id)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert!(html.contains(&format!("/api/file/{sha}")));
+
+    // drafts are only visible to their author (and editors)
+    assert_eq!(
+        app.api(Method::GET, &format!("/api/v1/posts/{id}"), Some(&other_token), None).await.status,
+        StatusCode::NOT_FOUND
+    );
+    let r = app.api(Method::GET, "/api/v1/posts", Some(&token), None).await;
+    assert_eq!((r.json()["total"].as_i64(), r.json()["posts"][0]["id"].as_i64()), (Some(1), Some(id)));
+    assert_eq!(app.api(Method::GET, "/api/v1/posts", Some(&other_token), None).await.json()["total"], 0);
+
+    // update replaces everything; warnings for unknown files
+    let created_at: time::PrimitiveDateTime = sqlx::query_scalar(
+        "UPDATE post SET created_at = created_at - interval '3 days' WHERE id = $1 RETURNING created_at",
+    )
+    .bind(id)
+    .fetch_one(&app.pool)
+    .await
+    .unwrap();
+    let missing = "B".repeat(43);
+    let update = serde_json::json!({"title": "Neu", "markdown": format!("![x]({missing})"), "draft": true});
+    let r = app.api(Method::PUT, &format!("/api/v1/posts/{id}"), Some(&token), Some(update)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.json()["warnings"]["unknown_files"], serde_json::json!([missing]));
+    assert_eq!((r.json()["tags"].as_array().unwrap().len(), r.json()["attachments"].as_array().unwrap().len()), (0, 0));
+
+    // publishing a draft makes it the post's date; later updates keep the date
+    let publish = serde_json::json!({"title": "Neu", "markdown": "Text", "draft": false});
+    let r = app.api(Method::PUT, &format!("/api/v1/posts/{id}"), Some(&token), Some(publish.clone())).await;
+    assert_eq!(r.json()["draft"], false);
+    let published_at: time::PrimitiveDateTime =
+        sqlx::query_scalar("SELECT created_at FROM post WHERE id = $1").bind(id).fetch_one(&app.pool).await.unwrap();
+    assert!(published_at - created_at > time::Duration::days(2), "{created_at} → {published_at}");
+    app.api(Method::PUT, &format!("/api/v1/posts/{id}"), Some(&token), Some(publish.clone())).await;
+    let unchanged: time::PrimitiveDateTime =
+        sqlx::query_scalar("SELECT created_at FROM post WHERE id = $1").bind(id).fetch_one(&app.pool).await.unwrap();
+    assert_eq!(unchanged, published_at);
+
+    // other writers may read, but not change the published post
+    assert_eq!(
+        app.api(Method::GET, &format!("/api/v1/posts/{id}"), Some(&other_token), None).await.json()["can_edit"],
+        false
+    );
+    assert_eq!(
+        app.api(Method::PUT, &format!("/api/v1/posts/{id}"), Some(&other_token), Some(publish)).await.status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(app.api(Method::GET, "/api/v1/posts/999", Some(&token), None).await.status, StatusCode::NOT_FOUND);
 }

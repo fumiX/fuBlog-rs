@@ -1,4 +1,5 @@
 mod ai_client;
+mod api_token;
 mod assets;
 mod auth;
 mod config;
